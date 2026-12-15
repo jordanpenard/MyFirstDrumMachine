@@ -1,3 +1,7 @@
+
+# Target Raspberry Pi Pico 2 (RP2350)
+set(PICO_BOARD pico2)
+set(PICO_PLATFORM rp2350)
 cmake_minimum_required(VERSION 3.13)
 
 # Initialize Pico SDK
