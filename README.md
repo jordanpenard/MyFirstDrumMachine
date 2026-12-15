@@ -47,7 +47,7 @@ This README is the project spec. As features are added, this document should be 
 | Raspberry Pi Pico 2 (RP2350) | 1 | Main controller. Dual-core ARM, plenty of PWM/PIO for audio and LEDs. |
 | Momentary push buttons | 8 | Beat/step buttons. Large, tactile, ideally with built-in LEDs. |
 | Rotary encoder with push button | 2 | One for navigation/selection, one for values or menu; push = enter/validate. |
-| SPI display | 1–2 | e.g. 0.96"–1.3" SPI OLED (SSD1306) or color TFT (ST7789). One to show the active pattern/step, optional second for BPM/instrument/menu. |
+| OLED display | 1 | 0.96" 128x64 I2C SSD1306 OLED display to show active pattern, step playhead, BPM, and instrument track. |
 | Speaker | 1 | Small 8 Ω speaker (0.25–1 W) driven by Pico PWM or a tiny amp (LM386 / MAX98357A). |
 | LEDs | 8 | One per beat button (optional if buttons have built-in LEDs). No separate power LED. |
 | Resistors | — | Current limiting for LEDs (~220 Ω–1 kΩ), pull-ups for buttons/encoders. |
@@ -66,7 +66,7 @@ TBD once the display and audio driver are chosen. Suggested assignment (RP2350 G
 | Rotary encoder A (CLK/DT) | GP8, GP9 | Encoder 1. |
 | Rotary encoder B (CLK/DT) | GP10, GP11 | Encoder 2. |
 | Encoder push buttons | GP12, GP13 | Push = enter / validate. |
-| SPI display (SCK, MOSI, CS, DC, RST) | GP14–GP18 | Shared SPI bus; separate CS per display if two are used. |
+| I2C Display (SDA, SCL) | GP14 (SDA), GP15 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
 | I2S Amp (MAX98357A) | GP16 (SCK), GP17 (WS), GP18 (SD) | Audio output via DMA-driven I2S to MAX98357A amplifier. |
 | Step LEDs | GP20–GP27 | One LED per step (optional). |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
