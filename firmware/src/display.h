@@ -4,12 +4,12 @@
 #include <stdint.h>
 #include "config.h"
 
-/* Initialise the display (no-op stub for Phase 1). */
+/* Initialise the SSD1306 I2C display */
 void display_init(void);
 
-/* Refresh the display (no-op stub for Phase 1).
+/* Refresh the display with current sequencer state
  * mode:      MODE_PLAY or MODE_SEQUENCE
- * track:     currently selected instrument index
+ * track:     currently selected instrument index (0-7)
  * step:      active step / playhead (0-NUM_STEPS-1)
  * patterns:  track_patterns array from shared.h
  */

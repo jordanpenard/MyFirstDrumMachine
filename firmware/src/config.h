@@ -50,3 +50,8 @@
 #define MAX_VOICES 8
 
 #endif /* CONFIG_H */
+/* --- I2C Display (SSD1306 128x64) --- */
+#define I2C_PORT         i2c1
+#define I2C_SDA_PIN      14
+#define I2C_SCL_PIN      15
+#define SSD1306_I2C_ADDR 0x3C
