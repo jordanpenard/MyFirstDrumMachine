@@ -5,18 +5,15 @@
 #include <stdint.h>
 #include "config.h"
 
-/* Call once at startup to calibrate encoder baselines. */
+/* Call once at startup to initialise inputs. */
 void inputs_init(void);
 
 /* Poll all inputs. Returns true if any event occurred.
  * Output parameters:
- *   button_presses - bitmask of buttons just pressed (bit 0 = button 0)
- *   enc1_delta     - +1 CW, -1 CCW, 0 none
- *   enc1_push      - true on push event
- *   enc2_delta     - +1 CW, -1 CCW, 0 none
- *   enc2_push      - true on push event
+ *   button_presses - bitmask of beat buttons just pressed (bit 0 = button 0)
+ *   menu_short     - true if menu button was short-pressed
+ *   menu_long      - true if menu button was long-pressed (>600ms)
  */
-bool inputs_poll(uint8_t *button_presses, int8_t *enc1_delta, bool *enc1_push,
-                 int8_t *enc2_delta, bool *enc2_push);
+bool inputs_poll(uint8_t *button_presses, bool *menu_short, bool *menu_long);
 
 #endif /* INPUTS_H */

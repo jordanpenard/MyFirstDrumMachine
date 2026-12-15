@@ -18,7 +18,7 @@
 /* --- Modes --- */
 static uint8_t current_mode = MODE_PLAY;
 
-/* Selected instrument track (0 = kick, 1 = snare, 2 = hihat, 3 = clap) */
+/* Selected instrument track (0-7) */
 static uint8_t selected_track = INST_KICK;
 
 /* LED outputs (one per step button) */
@@ -65,7 +65,7 @@ static void leds_update(void) {
     /* MODE_SEQUENCE: show pattern for selected track + playhead */
     for (int i = 0; i < NUM_STEPS; i++) {
         if (track_patterns[selected_track][i]) {
-            led_set((uint8_t)i, true);   /* dim: step is active */
+            led_set((uint8_t)i, true);   /* step is active */
         }
     }
     /* Playhead: bright flash on active step (from Core 1) */
@@ -101,13 +101,12 @@ static void toggle_step(uint8_t step_index) {
 /* ------------------------------------------------------------------ */
 uint8_t sequencer_update(void) {
     uint8_t button_presses;
-    int8_t enc1_delta, enc2_delta;
-    bool enc1_push, enc2_push;
+    bool menu_short, menu_long;
 
-    inputs_poll(&button_presses, &enc1_delta, &enc1_push, &enc2_delta, &enc2_push);
+    inputs_poll(&button_presses, &menu_short, &menu_long);
 
-    /* --- Mode switching: encoder 1 push toggles modes --- */
-    if (enc1_push) {
+    /* --- Mode switching: menu button long press toggles modes --- */
+    if (menu_long) {
         current_mode = (current_mode == MODE_PLAY) ? MODE_SEQUENCE : MODE_PLAY;
         leds_all_off();
         flash_button = -1;
@@ -124,21 +123,15 @@ uint8_t sequencer_update(void) {
         }
     } else {
         /* --- Mode 2: Step sequencer --- */
-        if (enc1_delta > 0) {
+        /* Short press on menu button cycles instrument track */
+        if (menu_short) {
             cycle_track(1);
-        } else if (enc1_delta < 0) {
-            cycle_track(-1);
         }
 
         for (int i = 0; i < NUM_BUTTONS; i++) {
             if (button_presses & (1u << i)) {
                 toggle_step((uint8_t)i);
             }
-        }
-
-        /* Encoder 2 push: toggle sequencer run/stop */
-        if (enc2_push) {
-            sequencer_running = !sequencer_running;
         }
     }
 

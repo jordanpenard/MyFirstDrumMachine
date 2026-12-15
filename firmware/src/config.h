@@ -7,6 +7,9 @@
 #define BUTTON_PINS {0, 1, 2, 3, 4, 5, 6, 7}
 #define NUM_BUTTONS 8
 
+/* Menu button */
+#define MENU_BTN 8
+
 /* Rotary encoder 1: CLK, DT, push button */
 #define ENC1_CLK 8
 #define ENC1_DT  9
