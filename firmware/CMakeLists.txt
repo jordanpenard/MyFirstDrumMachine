@@ -4,10 +4,6 @@ set(PICO_BOARD pico2)
 set(PICO_PLATFORM rp2350)
 cmake_minimum_required(VERSION 3.13)
 
-# Initialize Pico SDK
-set(PICO_SDK_PATH "/home/jordan/Documents/pico-sdk")
-set(PICO_EXTRAS_PATH "/home/jordan/Documents/pico-extras")
-
 if(NOT EXISTS "${PICO_SDK_PATH}/pico_sdk_init.cmake")
     message(FATAL_ERROR "Pico SDK not found at ${PICO_SDK_PATH}")
 endif()

@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
-PICO_SDK_PATH ?= ${HOME}/Documents/pico-sdk
-PICO_EXTRAS_PATH ?= ${HOME}/Documents/pico-extras
+export PICO_SDK_PATH ?= ${HOME}/.raspberry-pi/pico-sdk
+export PICO_EXTRAS_PATH ?= ${HOME}/.raspberry-pi/pico-extras
 BUILD_DIR := firmware/build
 
 .PHONY: all check-deps setup-sdk build flash clean
@@ -26,6 +26,14 @@ check-deps:
 	else \
 		echo "pico-extras found at $(PICO_EXTRAS_PATH)."; \
 	fi
+	@if ! which picotool > /dev/null; then \
+		echo "picotool not found. Cloning and building picotool..."; \
+		git clone --branch master https://github.com/raspberrypi/picotool.git /tmp/picotool; \
+		mkdir -p /tmp/picotool/build; \
+		cd /tmp/picotool/build && cmake -DPICO_SDK_PATH=$(PICO_SDK_PATH) .. && make -j$$(nproc); \
+		sudo make install; \
+		rm -rf /tmp/picotool; \
+	fi
 
 setup-sdk: check-deps
 	@echo "SDK prerequisites verified."
@@ -39,18 +47,9 @@ build: setup-sdk
 
 flash: build
 	@echo "Flashing firmware via picotool (rebooting Pico into BOOTSEL automatically)..."
-	@if [ -f "$(BUILD_DIR)/picotool/picotool" ]; then \
-		$(BUILD_DIR)/picotool/picotool reboot -f -u || true; \
-		sleep 1; \
-		$(BUILD_DIR)/picotool/picotool load -f $(BUILD_DIR)/drum_machine.uf2; \
-	elif which picotool > /dev/null; then \
-		picotool reboot -f -u || true; \
-		sleep 1; \
-		picotool load -f $(BUILD_DIR)/drum_machine.uf2; \
-	else \
-		echo "Error: picotool not found. Please ensure picotool is available or flash manually via UF2."; \
-		exit 1; \
-	fi
+	@picotool reboot -f -u || true
+	@sleep 1
+	@picotool load -f $(BUILD_DIR)/drum_machine.uf2
 	@echo "Flash complete!"
 
 clean:
