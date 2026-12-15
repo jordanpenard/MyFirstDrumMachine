@@ -67,7 +67,7 @@ TBD once the display and audio driver are chosen. Suggested assignment (RP2350 G
 | Rotary encoder B (CLK/DT) | GP10, GP11 | Encoder 2. |
 | Encoder push buttons | GP12, GP13 | Push = enter / validate. |
 | SPI display (SCK, MOSI, CS, DC, RST) | GP14–GP18 | Shared SPI bus; separate CS per display if two are used. |
-| Speaker PWM | GP19 | Audio output (PWM or PCM via PIO). |
+| I2S Amp (MAX98357A) | GP16 (SCK), GP17 (WS), GP18 (SD) | Audio output via DMA-driven I2S to MAX98357A amplifier. |
 | Step LEDs | GP20–GP27 | One LED per step (optional). |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
 
@@ -154,11 +154,10 @@ Exact mapping TBD in code; one encoder focuses on "what instrument am I editing,
 
 Text should be large and minimal. Icons > words where possible.
 
-### Speaker
+### Speaker & I2S Amplifier (MAX98357A)
 
-- Driven directly by Pico PWM (square/tone) for MVP, or via a small amplifier module for louder output.
-- High-quality 16-bit PCM drum samples baked directly into flash memory (`.rodata`), consuming zero SRAM.
-- Volume control via PWM duty or a hardware potentiometer (TBD).
+- Driven by a MAX98357A I2S amplifier module connected via GPIO 16 (SCK), 17 (WS), and 18 (SD).
+- High-quality 16-bit PCM drum samples baked directly into flash memory (`.rodata`), consuming zero SRAM and delivering crisp audio output.
 
 
 ---
@@ -179,7 +178,7 @@ Step:       ↓     ↑       ↓     ↑       ↓     ↑       ↓     ↑
 ## Audio
 
 - Polyphony up to 16 simultaneous voices across 8 instrument tracks with sample-accurate mixing.
-- Synthesized drum voices: kick (sine decay), snare (noise burst), hi-hat (noise/click), clap, tom.
+- 8 flash-baked PCM drum instruments: Kick, Snare, Hi-Hat Closed, Hi-Hat Open, Clap, Rimshot, Tom High, Tom Low.
 - External I2S DAC / amplifier module (**MAX98357A**) driven via I2S (SCK=GP16, WS=GP17, SD=GP18).
 
 ---
@@ -214,7 +213,7 @@ MicroPython was chosen because:
 - Plenty fast enough for an 8-step sequencer at eighth-note resolution.
 - Easy to adjust for a toddler-friendly toy (big buttons, instant sounds, flashing LEDs).
 
-If latency or audio quality later proves limiting, the logic can be ported to the C/C++ Raspberry Pi Pico SDK, which offers lower-level PWM/PIO control. This repo will contain firmware source under `/firmware` once development begins.
+The firmware is fully implemented in C/C++ using the Raspberry Pi Pico SDK, running a dual-core architecture (Core 0 for UI/sequencer polling, Core 1 for DMA-driven I2S audio rendering daemon).
 
 ---
 
