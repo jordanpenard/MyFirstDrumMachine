@@ -10,23 +10,18 @@
 /* Menu button */
 #define MENU_BTN 8
 
-/* Rotary encoder 1: CLK, DT, push button */
-#define ENC1_CLK 8
-#define ENC1_DT  9
-#define ENC1_BTN 12
-
-/* Rotary encoder 2: CLK, DT, push button */
-#define ENC2_CLK 10
-#define ENC2_DT  11
-#define ENC2_BTN 13
-
 /* Step LEDs (one per beat button, optional) */
 #define LED_PINS {20, 21, 22, 23, 24, 25, 26, 27}
 
-/* I2S DAC pins */
-#define I2S_SCK_PIN 16
-#define I2S_WS_PIN  17   /* must be SCK + 1 on RP2 */
-#define I2S_SD_PIN  18
+/* I2S Amplifier pins (MAX98357A)
+ *   GP16 -> BCLK (Bit Clock / SCK)
+ *   GP17 -> LRCLK (Left/Right Clock / WS)
+ *   GP18 -> DIN (Data In)
+ *   GAIN and SD left floating for default mono operation.
+ */
+#define I2S_SCK_PIN 16   /* BCLK */
+#define I2S_WS_PIN  17   /* LRCLK, must be SCK + 1 on RP2 */
+#define I2S_SD_PIN  18   /* DIN */
 
 /* --- Audio constants --- */
 #define SAMPLE_RATE 48000
