@@ -45,10 +45,9 @@ This README is the project spec. As features are added, this document should be 
 | Item | Qty | Notes |
 |------|-----|-------|
 | Raspberry Pi Pico 2 (RP2350) | 1 | Main controller. Dual-core ARM, plenty of PWM/PIO for audio and LEDs. |
-| Momentary push buttons | 8 | Beat/step buttons. Large, tactile, ideally with built-in LEDs. |
-| Rotary encoder with push button | 2 | One for navigation/selection, one for values or menu; push = enter/validate. |
+| Momentary push buttons | 9 | 8 for beat/step, 1 for menu. Large, tactile, ideally with built-in LEDs. |
 | OLED display | 1 | 0.96" 128x64 I2C SSD1306 OLED display to show active pattern, step playhead, BPM, and instrument track. |
-| Speaker | 1 | Small 8 Ω speaker (0.25–1 W) driven by Pico PWM or a tiny amp (LM386 / MAX98357A). |
+| Speaker | 1 | Small 4 Ω speaker (3 W) driven by tiny amp (MAX98357A). |
 | LEDs | 8 | One per beat button (optional if buttons have built-in LEDs). No separate power LED. |
 | Resistors | — | Current limiting for LEDs (~220 Ω–1 kΩ), pull-ups for buttons/encoders. |
 | Rechargeable battery (internal) | 1 | Type and size TBD; will be mounted inside the 3D-printed enclosure. |
@@ -63,9 +62,7 @@ TBD once the display and audio driver are chosen. Suggested assignment (RP2350 G
 | Function | GPIO | Notes |
 |----------|------|-------|
 | Beat buttons 1–8 | GP0–GP7 | Inputs with pull-ups; each toggles its step. |
-| Rotary encoder A (CLK/DT) | GP8, GP9 | Encoder 1. |
-| Rotary encoder B (CLK/DT) | GP10, GP11 | Encoder 2. |
-| Encoder push buttons | GP12, GP13 | Push = enter / validate. |
+| Menu push buttons | GP12 | Push to enter / validate, long press to change mode. |
 | I2C Display (SDA, SCL) | GP14 (SDA), GP15 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
 | I2S Amp (MAX98357A) | GP16 (SCK), GP17 (WS), GP18 (SD) | Audio output via DMA-driven I2S to MAX98357A amplifier. |
 | Step LEDs | GP20–GP27 | One LED per step (optional). |
@@ -89,11 +86,10 @@ The firmware runs a single main loop with a state machine switching between mode
 
 ### Core Loop
 
-1. Read all 8 buttons (debounced).
-2. Read both rotary encoders (incremental position + push events).
-3. Update display(s) and LEDs based on current mode.
-4. If in sequencer mode, advance the step pointer at the current BPM and trigger instrument voices.
-5. Mix active voices and output to the speaker.
+1. Read all 9 buttons (debounced).
+2. Update display(s) and LEDs based on current mode.
+3. If in sequencer mode, advance the step pointer at the current BPM and trigger instrument voices.
+4. Mix active voices and output to the speaker.
 
 ### Mode 1 — Instrument Play Mode (MVP)
 
@@ -138,19 +134,22 @@ There are **no 16th-note (1/4 beat) steps**, keeping the interface simple enough
 
 Each button toggles its step for the currently selected instrument. A lit LED above/beside the button shows the step is active.
 
-### 2 Rotary Encoders with Push
+### Menu button
 
-| Encoder | Turn | Push |
+| Mode | Action | Operation |
 |---------|------|------|
-| Encoder 1 | Select instrument / track | Enter menu / validate selection |
-| Encoder 2 | Navigate menu / adjust value (future: BPM) | Confirm / back |
+| Instrument mode | Short press | Nothing |
+| Instrument mode | Long press | Go to Sequencer mode |
+| Sequencer mode | Short press | Change instrument track |
+| Sequencer mode | Long press | Go to Settings menu |
+| Settings menu | Short press | Change setting item |
+| Settings menu | Long press | Go to Instrument mode |
 
-Exact mapping TBD in code; one encoder focuses on "what instrument am I editing," the other on "what am I changing about it."
+The 8 beat buttons are the interface for each mode.
 
-### SPI Display(s)
+### I2C Display
 
-- **Display 1 (required):** Shows the active 8-step pattern, which instrument is selected, and the current step/playhead. For an OLED, a graphical step grid works well; for a small TFT, color-coded blocks per instrument.
-- **Display 2 (optional):** Shows BPM, menu titles, instrument names, or accent-track status.
+Shows the active 8-step pattern, which instrument is selected, and the current step/playhead. For an OLED, a graphical step grid works well; for a small TFT, color-coded blocks per instrument.
 
 Text should be large and minimal. Icons > words where possible.
 
@@ -186,32 +185,24 @@ Step:       ↓     ↑       ↓     ↑       ↓     ↑       ↓     ↑
 ## Roadmap
 
 **Phase 1 — MVP (this spec)**
-- [ ] Hardware prototype: Pico 2 + 8 buttons + 2 encoders + 1 SPI display + speaker.
-- [ ] Mode 1: Instrument play mode (press button → sound).
-- [ ] Mode 2: 8-step sequencer, fixed BPM, per-instrument step toggles, LED/display playhead.
-- [ ] Debounce, menu enter/validate via encoder push.
+- [ ] Hardware prototype: Pico 2 + 9 buttons + 1 SPI display + speaker.
+- [ ] Mode 1: Instrument play mode (press beat button → sound).
+- [ ] Mode 2: 8-step sequencer, fixed BPM, per-instrument step toggles, LED/display playhead and active beats.
+- [ ] Debounce, menu long press changes modes, menu short press changes instrument in sequencer mode, no settings yet.
 
-**Phase 2 — Polish**
-- [ ] Adjustable BPM (encoder 2).
-- [ ] Instrument selection (kick/snare/hat/clap/tom/…).
-- [ ] Save/load patterns in Pico flash.
+**Phase 2 — Add settings menu**
+- [ ] Adjustable BPM.
+- [ ] Change sounds library (TR-909, TR-505, CR-78, ...).
+- [ ] Volume/gain adjustment.
 
 **Phase 3 — Expansion**
 - [ ] Accent track (accented steps play louder/different timbre).
-- [ ] Second SPI display for BPM/menu.
-- [ ] Swing/shuffle feel.
-- [ ] More outputs: MIDI over USB, trigger outs for modular gear.
 
 ---
 
 ## Software Stack
 
-The plan is to **write the software before the hardware**, starting with **MicroPython** on the Raspberry Pi Pico 2. This lets you develop and test the sequencer logic, menu system, and audio on the Pico (or even on a PC) before committing to a PCB or soldered build.
-
-MicroPython was chosen because:
-- Fast iteration — no compile/flash cycle for every tweak.
-- Plenty fast enough for an 8-step sequencer at eighth-note resolution.
-- Easy to adjust for a toddler-friendly toy (big buttons, instant sounds, flashing LEDs).
+The plan is to **write the software before the hardware** for the Raspberry Pi Pico 2. This lets you develop and test the sequencer logic, menu system, and audio on the Pico (or even on a PC) before committing to a PCB or soldered build.
 
 The firmware is fully implemented in C/C++ using the Raspberry Pi Pico SDK, running a dual-core architecture (Core 0 for UI/sequencer polling, Core 1 for DMA-driven I2S audio rendering daemon).
 
@@ -219,13 +210,11 @@ The firmware is fully implemented in C/C++ using the Raspberry Pi Pico SDK, runn
 
 ## Getting Started
 
-1. **Set up MicroPython** on the Raspberry Pi Pico 2 (flash the UF2, grab Thonny or `mpremote`).
-2. **Write the software first** — implement Mode 1 (instrument play) and Mode 2 (8-step sequencer) in MicroPython, testing on the Pico over USB-C power. No hardware controls are needed yet; you can simulate buttons/encoders in code.
-3. **Prototype the hardware** on a breadboard once the software logic is stable (8 buttons, 2 encoders, SPI display, speaker).
+1. **Set up Pico SDK** for the Raspberry Pi Pico 2.
+2. **Write the software first** — implement Mode 1 (instrument play) and Mode 2 (8-step sequencer) in C, testing on the Pico over USB power. No hardware controls are needed yet; you can simulate buttons/encoders in code.
+3. **Prototype the hardware** on a breadboard once the software logic is stable (9 buttons, I2C display, speaker).
 4. **Design and 3D print the enclosure** to hold the Pico, internal rechargeable battery, controls, and display(s).
 5. **Update this README** as decisions are made (pinout, display model, audio circuit, battery type/size).
-
-No code exists yet — this README is the starting point.
 
 ---
 
