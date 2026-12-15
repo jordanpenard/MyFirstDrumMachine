@@ -157,7 +157,7 @@ Text should be large and minimal. Icons > words where possible.
 ### Speaker
 
 - Driven directly by Pico PWM (square/tone) for MVP, or via a small amplifier module for louder output.
-- Sounds are simple synthesized voices (square/triangle waves with envelope) so no SD card or sample storage is needed.
+- High-quality 16-bit PCM drum samples baked directly into flash memory (`.rodata`), consuming zero SRAM.
 - Volume control via PWM duty or a hardware potentiometer (TBD).
 
 
@@ -178,9 +178,9 @@ Step:       ↓     ↑       ↓     ↑       ↓     ↑       ↓     ↑
 
 ## Audio
 
-- Monophonic or limited polyphony (e.g., 2–4 simultaneous voices) depending on CPU headroom.
+- Polyphony up to 16 simultaneous voices across 8 instrument tracks with sample-accurate mixing.
 - Synthesized drum voices: kick (sine decay), snare (noise burst), hi-hat (noise/click), clap, tom.
-- No external DAC; Pico PWM filtered with a simple RC low-pass, or an I2S amp if audio quality needs improvement.
+- External I2S DAC / amplifier module (**MAX98357A**) driven via I2S (SCK=GP16, WS=GP17, SD=GP18).
 
 ---
 
