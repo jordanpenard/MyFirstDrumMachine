@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 
-PICO_SDK_PATH ?= ~/Documents/pico-sdk
-PICO_EXTRAS_PATH ?= ~/Documents/pico-extras
+PICO_SDK_PATH ?= ${HOME}/Documents/pico-sdk
+PICO_EXTRAS_PATH ?= ${HOME}/Documents/pico-extras
 BUILD_DIR := firmware/build
 
 .PHONY: all check-deps setup-sdk build flash clean
@@ -14,14 +14,14 @@ check-deps:
 	@which cmake > /dev/null || { echo "Error: cmake not found. Please install CMake."; exit 1; }
 	@which ninja > /dev/null || which make > /dev/null || { echo "Error: make or ninja not found."; exit 1; }
 	@if [ ! -d "$(PICO_SDK_PATH)" ]; then \
-		echo "Pico SDK not found at $(PICO_SDK_PATH). Cloning into /home/jordan/Documents/pico-sdk..."; \
+		echo "Pico SDK not found at $(PICO_SDK_PATH)."; \
 		git clone --branch master https://github.com/raspberrypi/pico-sdk.git $(PICO_SDK_PATH); \
 		cd $(PICO_SDK_PATH) && git submodule update --init; \
 	else \
 		echo "Pico SDK found at $(PICO_SDK_PATH)."; \
 	fi
 	@if [ ! -d "$(PICO_EXTRAS_PATH)" ]; then \
-		echo "pico-extras not found at $(PICO_EXTRAS_PATH). Cloning into /home/jordan/Documents/pico-extras..."; \
+		echo "pico-extras not found at $(PICO_EXTRAS_PATH)."; \
 		git clone --branch master https://github.com/raspberrypi/pico-extras.git $(PICO_EXTRAS_PATH); \
 	else \
 		echo "pico-extras found at $(PICO_EXTRAS_PATH)."; \
