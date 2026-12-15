@@ -232,3 +232,26 @@ This is a personal hobby project, but suggestions are welcome. Because the end u
 
 Unlicensed — personal hobby project. Feel free to learn from or reuse anything here.
 
+
+
+## Building and Flashing Firmware
+
+We provide a convenient top-level **Makefile** to automate checking prerequisites, setting up the SDKs, building, and flashing via `picotool` (without needing to press or hold the BOOTSEL button).
+
+### Quick Start with Makefile
+1. **Build the firmware**:
+   ```bash
+   make build
+   ```
+   *(This checks dependencies, clones/initializes the Pico SDK and pico-extras if missing, downloads the TR-909 WAV samples, and compiles the project).*
+
+2. **Flash to Pico 2 automatically**:
+   ```bash
+   make flash
+   ```
+   *(This reboots your Pico 2 into flash mode via USB and loads the binary automatically without holding BOOTSEL).*
+
+3. **Clean build artifacts**:
+   ```bash
+   make clean
+   ```
