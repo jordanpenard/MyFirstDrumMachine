@@ -1,20 +1,5 @@
 # Build directories and outputs
 build/
-CMakeFiles/
-CMakeCache.txt
-cmake_install.cmake
-Makefile
-*.cmake
-*.o
-*.a
-*.elf
-*.bin
-*.hex
-*.uf2
-*.dis
-_deps/
-picotool/
-pioasm/
 
 # Generated sample header (rebuilt by build script)
 src/samples.h

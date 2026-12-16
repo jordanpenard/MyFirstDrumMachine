@@ -55,5 +55,6 @@ flash: build
 clean:
 	@echo "Cleaning build artifacts..."
 	@rm -rf $(BUILD_DIR)
+	@rm -rf firmware/wavs
 	@rm -f firmware/src/samples.h
 	@echo "Clean complete."
