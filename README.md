@@ -9,22 +9,6 @@ This README is the project spec. As features are added, this document should be 
 
 ---
 
-## Table of Contents
-
-- [Vision & Goals](#vision--goals)
-- [Hardware](#hardware)
-- [Software Concept](#software-concept)
-- [User Interaction](#user-interaction)
-- [The Beat Grid](#the-beat-grid)
-- [Audio](#audio)
-- [Roadmap](#roadmap)
-- [Software Stack](#software-stack)
-- [Getting Started](#getting-started)
-- [Contributing](#contributing)
-- [License](#license)
-
----
-
 ## Vision & Goals
 
 | Goal | What it means |
@@ -48,16 +32,13 @@ This README is the project spec. As features are added, this document should be 
 | Momentary push buttons | 9 | 8 for beat/step, 1 for menu. Large, tactile, ideally with built-in LEDs. |
 | OLED display | 1 | 0.96" 128x64 I2C SSD1306 OLED display to show active pattern, step playhead, BPM, and instrument track. |
 | Speaker | 1 | Small 4 Ω speaker (3 W) driven by tiny amp (MAX98357A). |
-| LEDs | 8 | One per beat button (optional if buttons have built-in LEDs). No separate power LED. |
-| Resistors | — | Current limiting for LEDs (~220 Ω–1 kΩ), pull-ups for buttons/encoders. |
+| LEDs | 8 | One per beat button (optional if buttons have built-in LEDs). |
 | Rechargeable battery (internal) | 1 | Type and size TBD; will be mounted inside the 3D-printed enclosure. |
-| USB-C power (for development) | 1 | Used to power the Pico during software-first development before the battery is fitted. |
+| USB power (for development) | 1 | Used to power the Pico during software-first development before the battery is fitted. |
 | On/off switch | 1 | Physical slide or toggle switch to cut power when not in use. |
 | Enclosure | 1 | 3D printed by you; sized to hold the Pico, battery, controls, and display(s). |
 
 ### Proposed Pinout
-
-TBD once the display and audio driver are chosen. Suggested assignment (RP2350 GPIO numbers, subject to change):
 
 | Function | GPIO | Notes |
 |----------|------|-------|
@@ -67,8 +48,6 @@ TBD once the display and audio driver are chosen. Suggested assignment (RP2350 G
 | I2S Amp (MAX98357A) | GP18 (BCLK/SCK), GP19 (LRCLK/WS), GP20 (DIN) | Audio output via DMA-driven I2S to MAX98357A (GAIN and SD left floating for default mono mode). |
 | Menu push buttons | GP21 | Push to enter / validate, long press to change mode. |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
-
-*Display type, audio amplifier, and final GPIO mapping are still to be decided (TBD).*
 
 ### Power & Battery
 
@@ -135,7 +114,7 @@ Each button toggles its step for the currently selected instrument. A lit LED ab
 
 ### Menu button
 
-| Mode | Action | Operation |
+| Mode | Action | What it does |
 |---------|------|------|
 | Instrument mode | Short press | Nothing |
 | Instrument mode | Long press | Go to Sequencer mode |
@@ -148,7 +127,7 @@ The 8 beat buttons are the interface for each mode.
 
 ### I2C Display
 
-Shows the active 8-step pattern, which instrument is selected, and the current step/playhead. For an OLED, a graphical step grid works well; for a small TFT, color-coded blocks per instrument.
+Shows the active 8-step pattern, which instrument is selected, and the current step/playhead. For an OLED, a graphical step grid works well.
 
 Text should be large and minimal. Icons > words where possible.
 
@@ -190,6 +169,7 @@ Step:       ↓     ↑       ↓     ↑       ↓     ↑       ↓     ↑
 - [ ] Debounce, menu long press changes modes, menu short press changes instrument in sequencer mode, no settings yet.
 
 **Phase 2 — Add settings menu**
+- [ ] Settings menu.
 - [ ] Adjustable BPM.
 - [ ] Change sounds library (TR-909, TR-505, CR-78, ...).
 - [ ] Volume/gain adjustment.
