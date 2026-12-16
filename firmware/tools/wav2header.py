@@ -6,28 +6,28 @@ COLLECTIONS = [
         "mode": 0,
         "name": "Standard (LM-2/TR-505)",
         "instruments": [
-            {"name": "Kick", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/kick.wav", "gain": 220},
-            {"name": "Snare", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/snare-m.wav", "gain": 200},
-            {"name": "Hi-hat closed", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/hihat-closed-short.wav", "gain": 160},
-            {"name": "Hi-hat open", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/hihat-open.wav", "gain": 170},
-            {"name": "Clap", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/clap.wav", "gain": 180},
-            {"name": "Rimshot", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/TR-505/samples/tr505-rim.wav", "gain": 150},
-            {"name": "Tom high", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/tom-h.wav", "gain": 190},
-            {"name": "Tom low", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/tom-l.wav", "gain": 210},
+            {"name": "Kick", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/kick.wav", "gain": 220, "icon": "kick.bmp"},
+            {"name": "Snare", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/snare-m.wav", "gain": 200, "icon": "snare.bmp"},
+            {"name": "Hi-hat closed", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/hihat-closed-short.wav", "gain": 160, "icon": "hi-hat_closed.bmp"},
+            {"name": "Hi-hat open", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/hihat-open.wav", "gain": 170, "icon": "hi-hat_open.bmp"},
+            {"name": "Clap", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/clap.wav", "gain": 180, "icon": "clap.bmp"},
+            {"name": "Rimshot", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/TR-505/samples/tr505-rim.wav", "gain": 150, "icon": "rimshot.bmp"},
+            {"name": "Tom high", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/tom-h.wav", "gain": 190, "icon": "tom_high.bmp"},
+            {"name": "Tom low", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/tom-l.wav", "gain": 210, "icon": "tom_low.bmp"},
         ]
     },
     {
         "mode": 1,
         "name": "Percussion (CR-78/MRK-2)",
         "instruments": [
-            {"name": "Cowbell", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/cowbell.wav", "gain": 180},
-            {"name": "Bongo", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/bongo-h.wav", "gain": 190},
-            {"name": "Guiro", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/guiro-short.wav", "gain": 170},
-            {"name": "Tambourine", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/tamb-short.wav", "gain": 160},
-            {"name": "Cabasa", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/cabasa.wav", "gain": 150},
-            {"name": "Claves", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/MRK-2/samples/clave.wav", "gain": 170},
-            {"name": "Conga", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/conga-h.wav", "gain": 200},
-            {"name": "Timbal", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/TR-505/samples/tr505-timbal.wav", "gain": 190},
+            {"name": "Cowbell", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/cowbell.wav", "gain": 180, "icon": "cowbell.bmp"},
+            {"name": "Bongo", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/bongo-h.wav", "gain": 190, "icon": "bongo.bmp"},
+            {"name": "Guiro", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/guiro-short.wav", "gain": 170, "icon": "guiro.bmp"},
+            {"name": "Tambourine", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/tamb-short.wav", "gain": 160, "icon": "tambourine.bmp"},
+            {"name": "Cabasa", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/cabasa.wav", "gain": 150, "icon": "cabasa.bmp"},
+            {"name": "Claves", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/MRK-2/samples/clave.wav", "gain": 170, "icon": "claves.bmp"},
+            {"name": "Conga", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/conga-h.wav", "gain": 200, "icon": "conga.bmp"},
+            {"name": "Timbal", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/TR-505/samples/tr505-timbal.wav", "gain": 190, "icon": "timbal.bmp"},
         ]
     }
 ]
@@ -86,13 +86,31 @@ def process_wav(wav_path):
     else:
         return tuple(all_samples)
 
+def bmp_to_c_array(bmp_path: str, array_name: str) -> str:
+    """
+    Reads a 1-bit .bmp file and returns a formatted C 'const uint8_t[]'
+    declaration ready for daschr/pico-ssd1306's ssd1306_bmp_show_image* functions.
+    """
+    with open(bmp_path, "rb") as f:
+        raw_bytes = f.read()
+
+    lines = [f"static const uint8_t {array_name}[{len(raw_bytes)}] = {{"]
+    for i in range(0, len(raw_bytes), 16):
+        chunk = ", ".join(f"0x{b:02X}" for b in raw_bytes[i:i + 16])
+        comma = "," if i + 16 < len(raw_bytes) else ""
+        lines.append(f"    {chunk}{comma}")
+    lines.append("};")
+
+    return "\n".join(lines)
+
 def main():
     if len(sys.argv) < 3:
-        print("Usage: python3 wav2header.py <wav_folder> <output_header.h>")
+        print("Usage: python3 wav2header.py <wav_folder> <bmp_folder> <output_header.h>")
         sys.exit(1)
 
     wav_dir = pathlib.Path(sys.argv[1]).resolve()
-    out_path = pathlib.Path(sys.argv[2]).resolve()
+    bmp_dir = pathlib.Path(sys.argv[2]).resolve()
+    out_path = pathlib.Path(sys.argv[3]).resolve()
 
     download_collections(wav_dir)
 
@@ -104,6 +122,7 @@ def main():
         "typedef struct {",
         "    const char *name;",
         "    const int16_t *data;",
+        "    const uint8_t *icon;",
         "    size_t len;",
         "    uint8_t default_gain;",
         "} InstrumentSample;",
@@ -143,11 +162,12 @@ def main():
                 chunk = ", ".join(str(s) for s in samples[i : i + 12])
                 out_lines.append(f"    {chunk},")
             out_lines.append("};\n")
+            out_lines.append(bmp_to_c_array(bmp_dir / inst["icon"], f"{var_prefix}_icon"))
 
             gain = inst.get("gain", 200)
 
             inst_struct_entries.append(
-                f'    {{"{inst["name"]}", {var_prefix}_data, {var_prefix}_len, {gain}}}'
+                f'    {{"{inst["name"]}", {var_prefix}_data, {var_prefix}_icon, {var_prefix}_len, {gain}}}'
             )
 
         col_struct_name = f"instrument_collection_mode_{col['mode']}"

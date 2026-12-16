@@ -22,13 +22,19 @@ if(EXISTS "${PICO_EXTRAS_PATH}/pico_extras_init.cmake")
     pico_extras_init()
 endif()
 
+# Automatically download the pico_ssd1306 repository from GitHub
+include(FetchContent)
+FetchContent_Declare(
+    pico_ssd1306
+    GIT_REPOSITORY https://github.com/daschr/pico-ssd1306.git
+    GIT_TAG        main
+)
+FetchContent_MakeAvailable(pico_ssd1306)
+
 # RP2350 spinlock workaround for pico_audio
 add_compile_definitions(PICO_AUDIO_RP2350_OVERLAY_SDK_SPINLOCKS=1)
 
 # Set up the executable
-
-
-
 add_executable(drum_machine
     src/main.c
     src/config.h
@@ -45,23 +51,35 @@ add_executable(drum_machine
 # Generate samples.h from wavs folder
 add_custom_command(
     OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/src/samples.h
-    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py ${CMAKE_CURRENT_SOURCE_DIR}/wavs ${CMAKE_CURRENT_SOURCE_DIR}/src/samples.h
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py ${CMAKE_CURRENT_SOURCE_DIR}/wavs ${CMAKE_CURRENT_SOURCE_DIR}/icons ${CMAKE_CURRENT_SOURCE_DIR}/src/samples.h
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py
     COMMENT "Generating samples.h from WAV files"
 )
 target_sources(drum_machine PRIVATE src/samples.h)
 
+# Wrap the downloaded pico_ssd1306 C/H files into a linkable CMake library target
+add_library(pico_ssd1306 INTERFACE)
+target_sources(pico_ssd1306 INTERFACE
+    ${pico_ssd1306_SOURCE_DIR}/ssd1306.c
+)
+target_include_directories(pico_ssd1306 INTERFACE
+    ${pico_ssd1306_SOURCE_DIR}
+)
+target_link_libraries(pico_ssd1306 INTERFACE
+    pico_stdlib
+    hardware_i2c
+)
 
 # Link Pico SDK libraries
 target_link_libraries(drum_machine
     pico_stdlib
     hardware_dma
-    hardware_i2c
     hardware_pio
     hardware_clocks
     hardware_resets
     hardware_irq
     pico_multicore
+    pico_ssd1306
 )
 
 # Add pico_util_buffer (needed by pico_audio)

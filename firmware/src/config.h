@@ -18,6 +18,8 @@
 #define I2C_SDA_PIN      16
 #define I2C_SCL_PIN      17
 #define SSD1306_I2C_ADDR 0x3C
+#define SSD1306_WIDTH    128
+#define SSD1306_HEIGHT   64
 
 /* I2S Amplifier pins (MAX98357A)
  *   GP18 -> BCLK (Bit Clock)
