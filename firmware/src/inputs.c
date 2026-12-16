@@ -11,6 +11,7 @@
 #include "config.h"
 #include "audio.h"
 
+#include <stdio.h>
 #include "pico/stdlib.h"
 #include "hardware/gpio.h"
 
@@ -170,6 +171,7 @@ uint8_t inputs_update(void) {
         for (int i = 0; i < NUM_BUTTONS; i++) {
             if (button_presses & (1u << i)) {
                 audio_trigger_voice(button_to_inst[i]);
+                printf("Button %i pressed!\n", i);
             }
         }
     } else {

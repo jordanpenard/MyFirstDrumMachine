@@ -11,10 +11,13 @@
 #include "inputs.h"
 #include "display.h"
 
+#include <stdio.h>
 #include "pico/stdlib.h"
 #include "pico/multicore.h"
 
 int main(void) {
+    stdio_init_all();
+
     /* Initialise inputs and LEDs */
     inputs_init();
 
@@ -38,7 +41,7 @@ int main(void) {
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_display_ms >= 100) {
             last_display_ms = now;
-            display_update(mode, track, active_step, track_patterns);
+            //display_update(mode, track, active_step, track_patterns);
         }
 
         /* Small yield */

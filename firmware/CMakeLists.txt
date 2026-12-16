@@ -109,8 +109,8 @@ target_link_libraries(drum_machine
 )
 
 # Enable output of binary, hex, uf2, etc.
-pico_enable_stdio_usb(drum_machine 0)
-pico_enable_stdio_uart(drum_machine 1)
+pico_enable_stdio_usb(drum_machine 1)
+pico_enable_stdio_uart(drum_machine 0)
 pico_set_program_name(drum_machine "Pico Drum Machine")
 pico_add_extra_outputs(drum_machine)
 

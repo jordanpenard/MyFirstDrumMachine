@@ -16,6 +16,7 @@
 #include "config.h"
 #include "samples.h"
 
+#include <stdio.h>
 #include "pico/stdlib.h"
 #include "pico/audio.h"
 #include "pico/audio_i2s.h"
@@ -164,6 +165,7 @@ void audio_core1_entry(void) {
         while (audio_pop_trigger(&trig)) {
             if (trig >= 0) {
                 voice_start((uint8_t)trig);
+                printf("Voice %i start!\n", trig);
             }
         }
     }

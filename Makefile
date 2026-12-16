@@ -28,6 +28,7 @@ check-deps:
 	fi
 	@if ! which picotool > /dev/null; then \
 		echo "picotool not found. Cloning and building picotool..."; \
+		sudo apt update && sudo apt install libusb-1.0-0-dev; \
 		git clone --branch master https://github.com/raspberrypi/picotool.git /tmp/picotool; \
 		mkdir -p /tmp/picotool/build; \
 		cd /tmp/picotool/build && cmake -DPICO_SDK_PATH=$(PICO_SDK_PATH) .. && make -j$$(nproc); \
@@ -45,11 +46,9 @@ build: setup-sdk
 	@cd $(BUILD_DIR) && make -j$$(nproc)
 	@echo "Build complete. UF2 and binaries located in $(BUILD_DIR)/"
 
-flash: build
-	@echo "Flashing firmware via picotool (rebooting Pico into BOOTSEL automatically)..."
-	@picotool reboot -f -u || true
-	@sleep 1
-	@picotool load -f $(BUILD_DIR)/drum_machine.uf2
+flash: 
+	@echo "Flashing firmware via picotool..."
+	@sudo picotool load -f $(BUILD_DIR)/drum_machine.uf2
 	@echo "Flash complete!"
 
 clean:
