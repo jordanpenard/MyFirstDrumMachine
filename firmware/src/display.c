@@ -6,6 +6,7 @@
 #include "font.h"
 #include "shared.h"
 #include "inputs.h"
+#include "samples.h"
 #include "pico/stdlib.h"
 #include "hardware/i2c.h"
 #include <string.h>
@@ -118,10 +119,6 @@ static void fill_rect(int x, int y, int w, int h, bool on) {
     }
 }
 
-static const char *inst_names[NUM_INSTRUMENTS] = {
-    "KICK", "SNARE", "HH CL", "HH OP", "CLAP", "RIM", "TOM H", "TOM L"
-};
-
 void display_update(uint8_t mode, uint8_t track, uint8_t step,
                     volatile const uint8_t patterns[NUM_INSTRUMENTS][NUM_STEPS]) {
     memset(fb, 0, sizeof(fb));
@@ -139,7 +136,8 @@ void display_update(uint8_t mode, uint8_t track, uint8_t step,
     if (mode == MODE_SEQUENCE) {
         // Sequencer Mode Display
         char track_buf[32];
-        snprintf(track_buf, sizeof(track_buf), "TRK: %s", inst_names[track % NUM_INSTRUMENTS]);
+        const char *inst_name = instrument_collections[active_collection]->instruments[track % NUM_INSTRUMENTS].name;
+        snprintf(track_buf, sizeof(track_buf), "TRK: %s", inst_name);
         draw_string(2, 18, track_buf, true);
 
         // Draw 8 step boxes

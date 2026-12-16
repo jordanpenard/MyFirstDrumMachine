@@ -1,24 +1,90 @@
-import pathlib, struct, sys, wave, urllib.request, json, os
+import pathlib, struct, sys, wave, urllib.request, os
 
-GITHUB_API_URL = "https://api.github.com/repos/oramics/sampled/contents/DM/TR-909/Detroit/samples"
+# Define the collections structure with display names, raw GitHub source URLs, and per-instrument default gains
+COLLECTIONS = [
+    {
+        "mode": 0,
+        "name": "Standard (LM-2/TR-505)",
+        "instruments": [
+            {"name": "Kick", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/kick.wav", "gain": 220},
+            {"name": "Snare", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/snare-m.wav", "gain": 200},
+            {"name": "Hi-hat closed", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/hihat-closed-short.wav", "gain": 160},
+            {"name": "Hi-hat open", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/hihat-open.wav", "gain": 170},
+            {"name": "Clap", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/clap.wav", "gain": 180},
+            {"name": "Rimshot", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/TR-505/samples/tr505-rim.wav", "gain": 150},
+            {"name": "Tom high", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/tom-h.wav", "gain": 190},
+            {"name": "Tom low", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/tom-l.wav", "gain": 210},
+        ]
+    },
+    {
+        "mode": 1,
+        "name": "Percussion (CR-78/MRK-2)",
+        "instruments": [
+            {"name": "Cowbell", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/cowbell.wav", "gain": 180},
+            {"name": "Bongo", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/bongo-h.wav", "gain": 190},
+            {"name": "Guiro", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/guiro-short.wav", "gain": 170},
+            {"name": "Tambourine", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/CR-78/samples/tamb-short.wav", "gain": 160},
+            {"name": "Cabasa", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/cabasa.wav", "gain": 150},
+            {"name": "Claves", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/MRK-2/samples/clave.wav", "gain": 170},
+            {"name": "Conga", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/LM-2/samples/conga-h.wav", "gain": 200},
+            {"name": "Timbal", "url": "https://github.com/oramics/sampled/raw/refs/heads/master/DM/TR-505/samples/tr505-timbal.wav", "gain": 190},
+        ]
+    }
+]
 
-def download_sample_pack(wav_dir):
+def download_collections(wav_dir):
     wav_dir.mkdir(parents=True, exist_ok=True)
-    try:
-        req = urllib.request.Request(
-            GITHUB_API_URL,
-            headers={"User-Agent": "PicoDrumMachine-Builder"}
-        )
-        with urllib.request.urlopen(req) as resp:
-            data = json.loads(resp.read().decode())
-            for item in data:
-                if item["type"] == "file" and item["name"].endswith(".wav"):
-                    dest = wav_dir / item["name"].lower().replace("-", "_")
-                    if not dest.exists():
-                        print(f"Downloading {item['name']}...")
-                        urllib.request.urlretrieve(item["download_url"], str(dest))
-    except Exception as e:
-        print(f"Note: Could not fetch GitHub directory listing ({e}). Using existing local wavs.")
+    for col in COLLECTIONS:
+        col_dir = wav_dir / f"mode_{col['mode']}"
+        col_dir.mkdir(parents=True, exist_ok=True)
+        for inst in col["instruments"]:
+            filename = inst["name"].lower().replace(" ", "_").replace("-", "_") + ".wav"
+            dest = col_dir / filename
+            if not dest.exists():
+                print(f"Downloading Mode {col['mode']} - {inst['name']} from {inst['url']}...")
+                try:
+                    req = urllib.request.Request(
+                        inst["url"],
+                        headers={"User-Agent": "PicoDrumMachine-Builder"}
+                    )
+                    with urllib.request.urlopen(req) as resp, open(dest, "wb") as f:
+                        f.write(resp.read())
+                except Exception as e:
+                    print(f"Error downloading {inst['url']}: {e}")
+
+def process_wav(wav_path):
+    with wave.open(str(wav_path), "rb") as w:
+        nchannels = w.getnchannels()
+        sampwidth = w.getsampwidth()
+        nframes = w.getnframes()
+        raw = w.readframes(nframes)
+
+    all_samples = []
+    if sampwidth == 2:
+        fmt = f"<{len(raw) // 2}h"
+        all_samples = list(struct.unpack(fmt, raw))
+    elif sampwidth == 1:
+        all_samples = [(s - 128) << 8 for s in raw]
+    elif sampwidth == 3:
+        for i in range(0, len(raw) - 2, 3):
+            b = raw[i:i+3]
+            val = int.from_bytes(b, byteorder='little', signed=True)
+            all_samples.append(val >> 8)
+    elif sampwidth == 4:
+        for i in range(0, len(raw) - 3, 4):
+            b = raw[i:i+4]
+            val = int.from_bytes(b, byteorder='little', signed=True)
+            all_samples.append(val >> 16)
+    else:
+        raise ValueError(f"Unsupported sample width {sampwidth}")
+
+    if nchannels == 2:
+        samples = []
+        for i in range(0, len(all_samples) - 1, 2):
+            samples.append((all_samples[i] + all_samples[i+1]) // 2)
+        return tuple(samples)
+    else:
+        return tuple(all_samples)
 
 def main():
     if len(sys.argv) < 3:
@@ -28,86 +94,80 @@ def main():
     wav_dir = pathlib.Path(sys.argv[1]).resolve()
     out_path = pathlib.Path(sys.argv[2]).resolve()
 
-    download_sample_pack(wav_dir)
+    download_collections(wav_dir)
 
     out_lines = [
         "#pragma once",
         "#include <stddef.h>",
         "#include <stdint.h>",
+        "",
+        "typedef struct {",
+        "    const char *name;",
+        "    const int16_t *data;",
+        "    size_t len;",
+        "    uint8_t default_gain;",
+        "} InstrumentSample;",
+        "",
+        "typedef struct {",
+        "    int mode_id;",
+        "    const char *collection_name;",
+        "    InstrumentSample instruments[8];",
+        "} InstrumentCollection;",
         ""
     ]
 
-    wav_files = sorted(wav_dir.glob("*.wav"))
-    if not wav_files:
-        print(f"Warning: No .wav files found in {wav_dir}. Generating fallback sample arrays.")
-        out_lines.extend([
-            "static const size_t kick_len = 1;",
-            "static const int16_t kick_data[1] = { 0 };",
-            "static const size_t snare_len = 1;",
-            "static const int16_t snare_data[1] = { 0 };",
-            "static const size_t hihat_closed_len = 1;",
-            "static const int16_t hihat_closed_data[1] = { 0 };",
-            "static const size_t clap_1_len = 1;",
-            "static const int16_t clap_1_data[1] = { 0 };",
-            ""
-        ])
-    else:
-        for wav_path in wav_files:
-            name = wav_path.stem.lower().replace("-", "_").replace(" ", "_")
-            try:
-                with wave.open(str(wav_path), "rb") as w:
-                    nchannels = w.getnchannels()
-                    sampwidth = w.getsampwidth()
-                    nframes = w.getnframes()
-                    raw = w.readframes(nframes)
+    all_collection_structs = []
 
-                all_samples = []
-                if sampwidth == 2:
-                    # 16-bit signed
-                    fmt = f"<{len(raw) // 2}h"
-                    all_samples = list(struct.unpack(fmt, raw))
-                elif sampwidth == 1:
-                    # 8-bit unsigned -> 16-bit signed
-                    all_samples = [(s - 128) << 8 for s in raw]
-                elif sampwidth == 3:
-                    # 24-bit signed
-                    for i in range(0, len(raw) - 2, 3):
-                        b = raw[i:i+3]
-                        val = int.from_bytes(b, byteorder='little', signed=True)
-                        all_samples.append(val >> 8) # scale 24-bit to 16-bit
-                elif sampwidth == 4:
-                    # 32-bit signed
-                    for i in range(0, len(raw) - 3, 4):
-                        b = raw[i:i+4]
-                        val = int.from_bytes(b, byteorder='little', signed=True)
-                        all_samples.append(val >> 16) # scale 32-bit to 16-bit
-                else:
-                    print(f"Skipping {wav_path.name}: unsupported sample width {sampwidth}")
-                    continue
+    for col in COLLECTIONS:
+        col_dir = wav_dir / f"mode_{col['mode']}"
+        inst_struct_entries = []
+        
+        for inst in col["instruments"]:
+            filename = inst["name"].lower().replace(" ", "_").replace("-", "_") + ".wav"
+            wav_path = col_dir / filename
+            var_prefix = f"mode{col['mode']}_{filename[:-4]}"
+            
+            samples = (0,)
+            if wav_path.exists():
+                try:
+                    samples = process_wav(wav_path)
+                    print(f"Processed Mode {col['mode']} / {inst['name']}: {len(samples)} samples")
+                except Exception as e:
+                    print(f"Error processing {wav_path}: {e}")
+            else:
+                print(f"Warning: {wav_path} not found. Using empty fallback.")
 
-                if nchannels == 2:
-                    samples = []
-                    for i in range(0, len(all_samples) - 1, 2):
-                        samples.append((all_samples[i] + all_samples[i+1]) // 2)
-                    samples = tuple(samples)
-                else:
-                    samples = tuple(all_samples)
+            out_lines.append(f"static const size_t {var_prefix}_len = {len(samples)};")
+            out_lines.append(f"static const int16_t {var_prefix}_data[{len(samples)}] = {{")
+            for i in range(0, len(samples), 12):
+                chunk = ", ".join(str(s) for s in samples[i : i + 12])
+                out_lines.append(f"    {chunk},")
+            out_lines.append("};\n")
 
-                if not samples:
-                    continue
+            gain = inst.get("gain", 200)
 
-                out_lines.append(f"static const size_t {name}_len = {len(samples)};")
-                out_lines.append(f"static const int16_t {name}_data[{len(samples)}] = {{")
-                for i in range(0, len(samples), 12):
-                    chunk = ", ".join(str(s) for s in samples[i : i + 12])
-                    out_lines.append(f"    {chunk},")
-                out_lines.append("};\n")
-                print(f"Processed {wav_path.name}: {len(samples)} samples (sampwidth={sampwidth}, ch={nchannels})")
-            except Exception as e:
-                print(f"Error processing {wav_path}: {e}")
+            inst_struct_entries.append(
+                f'    {{"{inst["name"]}", {var_prefix}_data, {var_prefix}_len, {gain}}}'
+            )
+
+        col_struct_name = f"instrument_collection_mode_{col['mode']}"
+        entries_str = ",\n".join(inst_struct_entries)
+        out_lines.append(f"static const InstrumentCollection {col_struct_name} = {{")
+        out_lines.append(f"    .mode_id = {col['mode']},")
+        out_lines.append(f"    .collection_name = \"{col['name']}\",")
+        out_lines.append(f"    .instruments = {{\n{entries_str}\n}}")
+        out_lines.append("};\n")
+        
+        all_collection_structs.append(col_struct_name)
+
+    col_pointers = ", ".join([f"&{s}" for s in all_collection_structs])
+    out_lines.append(f"#define NUM_COLLECTIONS {len(COLLECTIONS)}")
+    out_lines.append(f"static const InstrumentCollection *const instrument_collections[NUM_COLLECTIONS] = {{")
+    out_lines.append(f"    {col_pointers}")
+    out_lines.append("};")
 
     out_path.write_text("\n".join(out_lines))
-    print(f"Successfully generated {out_path} from {len(wav_files)} WAV files.")
+    print(f"Successfully generated flexible multi-collection {out_path}.")
 
 if __name__ == "__main__":
     main()

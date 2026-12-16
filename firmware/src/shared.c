@@ -23,6 +23,9 @@ volatile uint16_t bpm = BPM_DEFAULT;
 /* Active step position */
 volatile uint8_t active_step = 0;
 
+/* Active instrument collection */
+volatile uint8_t active_collection = 0;
+
 /* Whether the sequencer is running */
 volatile bool sequencer_running = false;
 

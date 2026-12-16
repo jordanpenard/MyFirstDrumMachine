@@ -36,23 +36,6 @@ typedef struct {
     uint8_t instrument;
 } SampleVoice;
 
-typedef struct {
-    const int16_t *data;
-    size_t len;
-    uint8_t default_gain;
-} InstrumentDef;
-
-static const InstrumentDef instruments[NUM_INSTRUMENTS] = {
-    [INST_KICK]        = { kick_data,         kick_len,         220 },
-    [INST_SNARE]       = { snare_data,        snare_len,        200 },
-    [INST_HIHAT_CLOSED]= { hihat_closed_data, hihat_closed_len, 160 },
-    [INST_HIHAT_OPEN]  = { hihat_open_1_data, hihat_open_1_len, 170 },
-    [INST_CLAP]        = { clap_1_data,       clap_1_len,       180 },
-    [INST_RIM]         = { rim_data,          rim_len,          150 },
-    [INST_TOM_H]       = { tom_h_data,        tom_h_len,        190 },
-    [INST_TOM_L]       = { tom_l_data,        tom_l_len,        210 },
-};
-
 static SampleVoice voices[MAX_VOICES];
 
 static void voice_init(void) {
@@ -66,16 +49,16 @@ static void voice_init(void) {
 
 static void voice_start(uint8_t instrument) {
     if (instrument >= NUM_INSTRUMENTS) return;
-    const InstrumentDef *def = &instruments[instrument];
-    if (!def->data || def->len == 0) return;
+    const InstrumentSample *sample = &instrument_collections[active_collection]->instruments[instrument];
+    if (!sample->data || sample->len == 0) return;
 
     /* Find an inactive voice slot */
     for (int i = 0; i < MAX_VOICES; i++) {
         if (!voices[i].active) {
-            voices[i].data = def->data;
-            voices[i].len = def->len;
+            voices[i].data = sample->data;
+            voices[i].len = sample->len;
             voices[i].pos = 0;
-            voices[i].gain = def->default_gain;
+            voices[i].gain = sample->default_gain;
             voices[i].active = 1;
             voices[i].instrument = instrument;
             return;
@@ -83,10 +66,10 @@ static void voice_start(uint8_t instrument) {
     }
 
     /* Voice stealing: if all voices busy, steal slot 0 */
-    voices[0].data = def->data;
-    voices[0].len = def->len;
+    voices[0].data = sample->data;
+    voices[0].len = sample->len;
     voices[0].pos = 0;
-    voices[0].gain = def->default_gain;
+    voices[0].gain = sample->default_gain;
     voices[0].active = 1;
     voices[0].instrument = instrument;
 }

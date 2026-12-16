@@ -38,6 +38,9 @@ extern volatile uint16_t bpm;
 /* Active step position (Core 1 writes; Core 0 reads for LED playhead) */
 extern volatile uint8_t active_step;
 
+/* Active instrument collection / kit (Core 0 writes; Core 0 & 1 read) */
+extern volatile uint8_t active_collection;
+
 /* Whether the sequencer is currently running (controlled by sequencer state machine) */
 extern volatile bool sequencer_running;
 
