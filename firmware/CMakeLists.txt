@@ -25,10 +25,6 @@ endif()
 # RP2350 spinlock workaround for pico_audio
 add_compile_definitions(PICO_AUDIO_RP2350_OVERLAY_SDK_SPINLOCKS=1)
 
-# I2S pin overrides
-add_compile_definitions(PICO_AUDIO_I2S_DATA_PIN=18)
-add_compile_definitions(PICO_AUDIO_I2S_CLOCK_PIN_BASE=16)
-
 # Set up the executable
 
 

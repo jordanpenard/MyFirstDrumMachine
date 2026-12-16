@@ -30,7 +30,7 @@
 #define I2S_DIN_PIN   20
 
 /* --- Audio constants --- */
-#define SAMPLE_RATE 48000
+#define SAMPLE_RATE 44100
 #define FRAMES_PER_BUFFER 256
 #define AUDIO_BUFFER_COUNT 2   /* double buffering */
 
