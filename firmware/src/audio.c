@@ -132,8 +132,8 @@ void audio_core1_entry(void) {
         &buffer_format, 3, FRAMES_PER_BUFFER);
 
     audio_i2s_config_t i2s_config = {
-        .data_pin = I2S_SD_PIN,
-        .clock_pin_base = I2S_SCK_PIN,
+        .data_pin = I2S_DIN_PIN,
+        .clock_pin_base = I2S_BCLK_PIN,
         .dma_channel = 0,
         .pio_sm = 0,
     };
@@ -150,8 +150,7 @@ void audio_core1_entry(void) {
     voice_init();
 
     active_step = 0;
-    sequencer_running = true;
-    note_trigger = -1;
+    /* sequencer_running is controlled by sequencer state machine */
 
     uint32_t step_interval_us = (60000000u / bpm) / 2;
     absolute_time_t last_step_time = get_absolute_time();
@@ -178,14 +177,13 @@ void audio_core1_entry(void) {
             }
         }
 
-        int8_t trig = note_trigger;
-        if (trig >= 0) {
-            note_trigger = -1;
-            voice_start((uint8_t)trig);
+        int8_t trig;
+        while (audio_pop_trigger(&trig)) {
+            if (trig >= 0) {
+                voice_start((uint8_t)trig);
+            }
         }
     }
 }
 
-void audio_trigger_voice(uint8_t instrument) {
-    note_trigger = (int8_t)instrument;
-}
+

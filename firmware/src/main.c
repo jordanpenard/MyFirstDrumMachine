@@ -9,18 +9,20 @@
 #include "shared.h"
 #include "audio.h"
 #include "inputs.h"
-#include "sequencer.h"
 #include "display.h"
 
 #include "pico/stdlib.h"
 #include "pico/multicore.h"
 
 int main(void) {
-    /* Initialise inputs (buttons, encoders) */
+    /* Initialise inputs and LEDs */
     inputs_init();
 
-    /* Initialise display (stub for Phase 1) */
+    /* Initialise display */
     display_init();
+
+    /* Initialise playback state (Core 0 owns sequencer_running, defaults to false in play mode) */
+    sequencer_running = false;
 
     /* --- Launch Core 1 audio daemon --- */
     multicore_launch_core1(audio_core1_entry);
@@ -28,11 +30,11 @@ int main(void) {
     /* --- Main loop (Core 0) --- */
     uint32_t last_display_ms = 0;
     while (true) {
-        /* Update sequencer mode state (reads inputs, writes shared state) */
-        uint8_t mode = sequencer_update();
+        /* Update inputs, mode state, pattern editing, and LEDs */
+        uint8_t mode = inputs_update();
         uint8_t track = sequencer_get_selected_track();
 
-        /* Update display at ~10 fps (stub for Phase 1) */
+        /* Update display at ~10 fps */
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_display_ms >= 100) {
             last_display_ms = now;
@@ -45,3 +47,4 @@ int main(void) {
 
     return 0;
 }
+

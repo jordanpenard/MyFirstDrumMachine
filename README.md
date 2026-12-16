@@ -62,10 +62,10 @@ TBD once the display and audio driver are chosen. Suggested assignment (RP2350 G
 | Function | GPIO | Notes |
 |----------|------|-------|
 | Beat buttons 1–8 | GP0–GP7 | Inputs with pull-ups; each toggles its step. |
-| Menu push buttons | GP12 | Push to enter / validate, long press to change mode. |
-| I2C Display (SDA, SCL) | GP14 (SDA), GP15 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
-| I2S Amp (MAX98357A) | GP16 (BCLK/SCK), GP17 (LRCLK/WS), GP18 (DIN) | Audio output via DMA-driven I2S to MAX98357A (GAIN and SD left floating for default mono mode). |
-| Step LEDs | GP20–GP27 | One LED per step (optional). |
+| Step LEDs | GP8–GP15 | One LED per step (optional). |
+| I2C Display (SDA, SCL) | GP16 (SDA), GP17 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
+| I2S Amp (MAX98357A) | GP18 (BCLK/SCK), GP19 (LRCLK/WS), GP20 (DIN) | Audio output via DMA-driven I2S to MAX98357A (GAIN and SD left floating for default mono mode). |
+| Menu push buttons | GP21 | Push to enter / validate, long press to change mode. |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
 
 *Display type, audio amplifier, and final GPIO mapping are still to be decided (TBD).*
@@ -97,7 +97,6 @@ The firmware runs a single main loop with a state machine switching between mode
 
 - Press any of the 8 buttons → immediately play the corresponding instrument sound.
 - Each button can be assigned a different instrument (kick, snare, hi-hat, clap, …).
-- LEDs flash briefly on press.
 - No sequencing; just instant gratification for a toddler.
 
 ### Mode 2 — Step Sequencer Mode (MVP)
@@ -155,8 +154,8 @@ Text should be large and minimal. Icons > words where possible.
 
 ### Speaker & I2S Amplifier (MAX98357A)
 
-- Driven by a MAX98357A I2S amplifier module connected via GPIO 16 (SCK), 17 (WS), and 18 (SD).
-- High-quality 16-bit PCM drum samples baked directly into flash memory (`.rodata`), consuming zero SRAM and delivering crisp audio output.
+- Driven by a MAX98357A I2S amplifier module.
+- High-quality 16-bit PCM drum samples baked directly into flash memory (`.rodata`), delivering crisp audio output.
 
 
 ---
@@ -176,9 +175,9 @@ Step:       ↓     ↑       ↓     ↑       ↓     ↑       ↓     ↑
 
 ## Audio
 
-- Polyphony up to 16 simultaneous voices across 8 instrument tracks with sample-accurate mixing.
+- Polyphony up to 8 simultaneous voices across 8 instrument tracks with sample-accurate mixing.
 - 8 flash-baked PCM drum instruments: Kick, Snare, Hi-Hat Closed, Hi-Hat Open, Clap, Rimshot, Tom High, Tom Low.
-- External I2S DAC / amplifier module (**MAX98357A**) driven via I2S (BCLK=GP16, LRCLK=GP17, DIN=GP18).
+- External I2S DAC / amplifier module (**MAX98357A**) driven via I2S.
 
 ---
 

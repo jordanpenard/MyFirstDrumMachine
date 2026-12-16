@@ -5,15 +5,21 @@
 #include <stdint.h>
 #include "config.h"
 
-/* Call once at startup to initialise inputs. */
+/* Mode identifiers */
+#define MODE_PLAY       0   /* instrument play mode: press button -> sound */
+#define MODE_SEQUENCE   1   /* step sequencer mode */
+
+/* Call once at startup to initialise inputs and LEDs. */
 void inputs_init(void);
 
-/* Poll all inputs. Returns true if any event occurred.
- * Output parameters:
- *   button_presses - bitmask of beat buttons just pressed (bit 0 = button 0)
- *   menu_short     - true if menu button was short-pressed
- *   menu_long      - true if menu button was long-pressed (>600ms)
- */
-bool inputs_poll(uint8_t *button_presses, bool *menu_short, bool *menu_long);
+/* Call every main-loop iteration. Reads inputs, updates mode state,
+ * edits track_patterns, drives LEDs. Returns current mode. */
+uint8_t inputs_update(void);
+
+/* Get current mode */
+uint8_t sequencer_get_mode(void);
+
+/* Get currently selected instrument track (0-NUM_INSTRUMENTS-1) */
+uint8_t sequencer_get_selected_track(void);
 
 #endif /* INPUTS_H */

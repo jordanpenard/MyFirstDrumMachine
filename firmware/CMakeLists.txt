@@ -42,8 +42,6 @@ add_executable(drum_machine
     src/audio.h
     src/inputs.c
     src/inputs.h
-    src/sequencer.c
-    src/sequencer.h
     src/display.c
     src/display.h
 )

@@ -7,21 +7,27 @@
 #define BUTTON_PINS {0, 1, 2, 3, 4, 5, 6, 7}
 #define NUM_BUTTONS 8
 
-/* Menu button */
-#define MENU_BTN 8
+/* Menu button, inputs with pull-ups */
+#define MENU_BTN 21
 
-/* Step LEDs (one per beat button, optional) */
-#define LED_PINS {20, 21, 22, 23, 24, 25, 26, 27}
+/* Step LEDs (one per beat button) */
+#define LED_PINS {8, 9, 10, 11, 12, 12, 14, 15}
+
+/* --- I2C Display (SSD1306 128x64) --- */
+#define I2C_PORT         i2c0
+#define I2C_SDA_PIN      16
+#define I2C_SCL_PIN      17
+#define SSD1306_I2C_ADDR 0x3C
 
 /* I2S Amplifier pins (MAX98357A)
- *   GP16 -> BCLK (Bit Clock / SCK)
- *   GP17 -> LRCLK (Left/Right Clock / WS)
- *   GP18 -> DIN (Data In)
+ *   GP18 -> BCLK (Bit Clock)
+ *   GP19 -> LRCLK (Left/Right Clock)
+ *   GP20 -> DIN (Data In)
  *   GAIN and SD left floating for default mono operation.
  */
-#define I2S_SCK_PIN 16   /* BCLK */
-#define I2S_WS_PIN  17   /* LRCLK, must be SCK + 1 on RP2 */
-#define I2S_SD_PIN  18   /* DIN */
+#define I2S_BCLK_PIN  18
+#define I2S_LRCLK_PIN 19  /* LRCLK, must be BCLK + 1 on RP2 */
+#define I2S_DIN_PIN   20
 
 /* --- Audio constants --- */
 #define SAMPLE_RATE 48000
@@ -48,8 +54,3 @@
 #define MAX_VOICES 8
 
 #endif /* CONFIG_H */
-/* --- I2C Display (SSD1306 128x64) --- */
-#define I2C_PORT         i2c1
-#define I2C_SDA_PIN      14
-#define I2C_SCL_PIN      15
-#define SSD1306_I2C_ADDR 0x3C
