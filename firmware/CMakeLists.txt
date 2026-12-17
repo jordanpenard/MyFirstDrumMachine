@@ -31,9 +31,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(pico_ssd1306)
 
-# RP2350 spinlock workaround for pico_audio
-add_compile_definitions(PICO_AUDIO_RP2350_OVERLAY_SDK_SPINLOCKS=1)
-
 # Set up the executable
 add_executable(drum_machine
     src/main.c
@@ -106,6 +103,11 @@ target_link_libraries(drum_machine
     hardware_pio
     hardware_irq
     pico_audio_i2s
+)
+
+target_compile_definitions(drum_machine PRIVATE
+    # compile time configuration of I2S
+    PICO_AUDIO_I2S_MONO_INPUT=1
 )
 
 # Enable output of binary, hex, uf2, etc.

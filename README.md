@@ -42,11 +42,11 @@ This README is the project spec. As features are added, this document should be 
 
 | Function | GPIO | Notes |
 |----------|------|-------|
-| Beat buttons 1–8 | GP0–GP7 | Inputs with pull-ups; each toggles its step. |
-| Step LEDs | GP8–GP15 | One LED per step (optional). |
-| I2C Display (SDA, SCL) | GP16 (SDA), GP17 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
-| I2S Amp (MAX98357A) | GP18 (BCLK/SCK), GP19 (LRCLK/WS), GP20 (DIN) | Audio output via DMA-driven I2S to MAX98357A (GAIN and SD left floating for default mono mode). |
-| Menu push buttons | GP21 | Push to enter / validate, long press to change mode. |
+| I2C Display (SDA, SCL) | GP0 (SDA), GP1 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
+| I2S Amp (MAX98357A) | GP2 (BCLK/SCK), GP3 (LRCLK/WS), GP4 (DIN) | Audio output via DMA-driven I2S to MAX98357A (GAIN and SD left floating for default mono mode). |
+| Beat buttons 1–8 | GP5–GP12 | Inputs with pull-ups; each toggles its step. |
+| Menu push buttons | GP13 | Push to enter / validate, long press to change mode. |
+| Step LEDs | GP16–GP22,GP26 | One LED per step (optional). |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
 
 ### Power & Battery

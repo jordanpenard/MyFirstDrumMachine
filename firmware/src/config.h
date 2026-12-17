@@ -3,38 +3,37 @@
 
 /* --- Hardware pins (RP2350 GPIO numbers) --- */
 
-/* 8 beat/step buttons (GP0-GP7), inputs with pull-ups */
-#define BUTTON_PINS {0, 1, 2, 3, 4, 5, 6, 7}
+/* 8 beat/step buttons, inputs with pull-ups */
+#define BUTTON_PINS {5, 6, 7, 8, 9, 10, 11, 12}
 #define NUM_BUTTONS 8
 
 /* Menu button, inputs with pull-ups */
-#define MENU_BTN 21
+#define MENU_BTN 13
 
 /* Step LEDs (one per beat button) */
-#define LED_PINS {8, 9, 10, 11, 12, 12, 14, 15}
+#define LED_PINS {16, 17, 18, 19, 20, 21, 22, 26}
 
 /* --- I2C Display (SSD1306 128x64) --- */
 #define I2C_PORT         i2c0
-#define I2C_SDA_PIN      16
-#define I2C_SCL_PIN      17
+#define I2C_SDA_PIN      0
+#define I2C_SCL_PIN      1
 #define SSD1306_I2C_ADDR 0x3C
 #define SSD1306_WIDTH    128
 #define SSD1306_HEIGHT   64
 
 /* I2S Amplifier pins (MAX98357A)
- *   GP18 -> BCLK (Bit Clock)
- *   GP19 -> LRCLK (Left/Right Clock)
- *   GP20 -> DIN (Data In)
+ *   GP2 -> BCLK (Bit Clock)
+ *   GP3 -> LRCLK (Left/Right Clock)
+ *   GP4 -> DIN (Data In)
  *   GAIN and SD left floating for default mono operation.
  */
-#define I2S_BCLK_PIN  18
-#define I2S_LRCLK_PIN 19  /* LRCLK, must be BCLK + 1 on RP2 */
-#define I2S_DIN_PIN   20
+#define I2S_BCLK_PIN  2
+#define I2S_LRCLK_PIN 3  /* LRCLK, must be BCLK + 1 on RP2 */
+#define I2S_DIN_PIN   4
 
 /* --- Audio constants --- */
 #define SAMPLE_RATE 44100
 #define FRAMES_PER_BUFFER 256
-#define AUDIO_BUFFER_COUNT 2   /* double buffering */
 
 /* --- Timing --- */
 #define BPM_DEFAULT 120

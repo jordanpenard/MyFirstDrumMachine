@@ -22,7 +22,7 @@ int main(void) {
     inputs_init();
 
     /* Initialise display */
-    display_init();
+    //display_init();
 
     /* Initialise playback state (Core 0 owns sequencer_running, defaults to false in play mode) */
     sequencer_running = false;

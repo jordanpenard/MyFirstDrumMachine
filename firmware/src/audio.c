@@ -17,9 +17,14 @@
 #include "samples.h"
 
 #include <stdio.h>
+#include <math.h>
 #include "pico/stdlib.h"
 #include "pico/audio.h"
 #include "pico/audio_i2s.h"
+
+#include "hardware/dma.h"
+#include "hardware/irq.h"
+#include "hardware/pio.h"
 
 #ifndef MAX_VOICES
 #define MAX_VOICES 16
@@ -93,43 +98,49 @@ static void render_frame(int16_t *buf, uint32_t num_frames) {
         if (mix > 32767) mix = 32767;
         else if (mix < -32768) mix = -32768;
 
-        int16_t sample_out = (int16_t)mix;
-        /* Duplicate mono sample into both left and right I2S DMA slots for MAX98357A */
-        buf[i * 2]     = sample_out;
-        buf[i * 2 + 1] = sample_out;
+        buf[i] = (int16_t)mix;
     }
 }
 
-void audio_core1_entry(void) {
-    audio_format_t format = {
+struct audio_buffer_pool *init_audio() {
+    static audio_format_t audio_format = {
         .sample_freq = SAMPLE_RATE,
         .format = AUDIO_BUFFER_FORMAT_PCM_S16,
-        .channel_count = 2,
+        .channel_count = 1,
     };
 
-    audio_buffer_format_t buffer_format = {
-        .format = &format,
-        .sample_stride = sizeof(int16_t),
+    static struct audio_buffer_format producer_format = {
+        .format = &audio_format,
+        .sample_stride = 2,
     };
 
-    audio_buffer_pool_t *producer_pool = audio_new_producer_pool(
-        &buffer_format, 3, FRAMES_PER_BUFFER);
+    struct audio_buffer_pool *producer_pool = audio_new_producer_pool(
+        &producer_format, 3, FRAMES_PER_BUFFER);
 
-    audio_i2s_config_t i2s_config = {
+    struct audio_i2s_config config = {
         .data_pin = I2S_DIN_PIN,
         .clock_pin_base = I2S_BCLK_PIN,
         .dma_channel = 0,
         .pio_sm = 0,
     };
 
-    const audio_format_t *actual_format = audio_i2s_setup(&format, &i2s_config);
-    if (!actual_format) {
-        while (1) tight_loop_contents();
+    const struct audio_format *output_format = audio_i2s_setup(&audio_format, &config);
+    if (!output_format) {
+        panic("PicoAudio: Unable to open audio device.\n");
     }
 
     if (!audio_i2s_connect(producer_pool)) {
-        while (1) tight_loop_contents();
+        panic("PicoAudio: Unable to connect audio device.\n");
     }
+
+    audio_i2s_set_enabled(true);
+
+    return producer_pool;
+}
+
+void audio_core1_entry(void) {
+
+    struct audio_buffer_pool *producer_pool = init_audio();
 
     voice_init();
 
@@ -146,6 +157,7 @@ void audio_core1_entry(void) {
         int16_t *samples = (int16_t *)buf->buffer->bytes;
         render_frame(samples, FRAMES_PER_BUFFER);
         buf->sample_count = FRAMES_PER_BUFFER;
+        
         give_audio_buffer(producer_pool, buf);
 
         absolute_time_t now = get_absolute_time();
@@ -165,7 +177,6 @@ void audio_core1_entry(void) {
         while (audio_pop_trigger(&trig)) {
             if (trig >= 0) {
                 voice_start((uint8_t)trig);
-                printf("Voice %i start!\n", trig);
             }
         }
     }
