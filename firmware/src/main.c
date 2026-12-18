@@ -27,8 +27,12 @@ int main(void) {
     /* Initialise playback state (Core 0 owns sequencer_running, defaults to false in play mode) */
     sequencer_running = false;
 
-    /* --- Launch Core 1 audio daemon --- */
-    multicore_launch_core1(audio_core1_entry);
+    #ifdef AUDIO_ON_CORE1
+        /* --- Launch Core 1 audio daemon --- */
+        multicore_launch_core1(audio_core1_entry);
+    #else
+        struct audio_buffer_pool *producer_pool = init_audio();
+    #endif
 
     /* --- Main loop (Core 0) --- */
     uint32_t last_display_ms = 0;
@@ -37,15 +41,16 @@ int main(void) {
         uint8_t mode = inputs_update();
         uint8_t track = sequencer_get_selected_track();
 
+        #ifndef AUDIO_ON_CORE1
+            process_audio(producer_pool);
+        #endif
+
         /* Update display at ~10 fps */
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_display_ms >= 100) {
             last_display_ms = now;
             //display_update(mode, track, active_step, track_patterns);
         }
-
-        /* Small yield */
-        sleep_ms(1);
     }
 
     return 0;

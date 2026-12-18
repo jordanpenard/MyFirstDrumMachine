@@ -4,15 +4,16 @@
 #include <stdint.h>
 #include "config.h"
 
+#ifdef AUDIO_ON_CORE1
 /* Core 1 audio rendering daemon entry point.
  * Runs on Core 1. Initialises I2S, voice pool, step clock, and render loop.
  * Never returns.
  */
 void audio_core1_entry(void);
+#endif
 
-/* Trigger a single instrument voice immediately (play mode fire-and-forget).
- * Called from Core 0. Safe to call from either core.
- */
-void audio_trigger_voice(uint8_t instrument);
+struct audio_buffer_pool *init_audio();
+
+void process_audio(struct audio_buffer_pool *producer_pool);
 
 #endif /* AUDIO_H */

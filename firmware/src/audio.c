@@ -44,6 +44,8 @@ typedef struct {
 
 static SampleVoice voices[MAX_VOICES];
 
+absolute_time_t last_step_time = 0;
+
 static void voice_init(void) {
     for (int i = 0; i < MAX_VOICES; i++) {
         voices[i].active = 0;
@@ -103,6 +105,8 @@ static void render_frame(int16_t *buf, uint32_t num_frames) {
 }
 
 struct audio_buffer_pool *init_audio() {
+    active_step = 0;
+
     static audio_format_t audio_format = {
         .sample_freq = SAMPLE_RATE,
         .format = AUDIO_BUFFER_FORMAT_PCM_S16,
@@ -135,51 +139,51 @@ struct audio_buffer_pool *init_audio() {
 
     audio_i2s_set_enabled(true);
 
+    voice_init();
+
     return producer_pool;
 }
 
-void audio_core1_entry(void) {
-
-    struct audio_buffer_pool *producer_pool = init_audio();
-
-    voice_init();
-
-    active_step = 0;
-    /* sequencer_running is controlled by sequencer state machine */
-
+void process_audio(struct audio_buffer_pool *producer_pool) {
     uint32_t step_interval_us = (60000000u / bpm) / 2;
-    absolute_time_t last_step_time = get_absolute_time();
 
-    while (true) {
-        audio_buffer_t *buf = take_audio_buffer(producer_pool, true);
-        if (!buf) continue;
+    audio_buffer_t *buf = take_audio_buffer(producer_pool, false);
+    if (!buf) return;
 
-        int16_t *samples = (int16_t *)buf->buffer->bytes;
-        render_frame(samples, FRAMES_PER_BUFFER);
-        buf->sample_count = FRAMES_PER_BUFFER;
-        
-        give_audio_buffer(producer_pool, buf);
+    int16_t *samples = (int16_t *)buf->buffer->bytes;
+    render_frame(samples, FRAMES_PER_BUFFER);
+    buf->sample_count = FRAMES_PER_BUFFER;
+    
+    give_audio_buffer(producer_pool, buf);
 
-        absolute_time_t now = get_absolute_time();
-        if (sequencer_running &&
-            absolute_time_diff_us(last_step_time, now) >= step_interval_us) {
-            last_step_time = now;
-            active_step = (active_step + 1) % NUM_STEPS;
+    absolute_time_t now = get_absolute_time();
+    if (sequencer_running &&
+        absolute_time_diff_us(last_step_time, now) >= step_interval_us) {
+        last_step_time = now;
+        active_step = (active_step + 1) % NUM_STEPS;
 
-            for (int inst = 0; inst < NUM_INSTRUMENTS; inst++) {
-                if (track_patterns[inst][active_step]) {
-                    voice_start((uint8_t)inst);
-                }
+        for (int inst = 0; inst < NUM_INSTRUMENTS; inst++) {
+            if (track_patterns[inst][active_step]) {
+                voice_start((uint8_t)inst);
             }
         }
+    }
 
-        int8_t trig;
-        while (audio_pop_trigger(&trig)) {
-            if (trig >= 0) {
-                voice_start((uint8_t)trig);
-            }
+    int8_t trig;
+    while (audio_pop_trigger(&trig)) {
+        if (trig >= 0) {
+            voice_start((uint8_t)trig);
         }
     }
 }
 
+#ifdef AUDIO_ON_CORE1
+void audio_core1_entry(void) {
 
+    struct audio_buffer_pool *producer_pool = init_audio();
+
+    while (true) {
+        process_audio(producer_pool);
+    }
+}
+#endif

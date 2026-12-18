@@ -82,6 +82,8 @@ The firmware runs a single main loop with a state machine switching between mode
 3. If in sequencer mode, advance the step pointer at the current BPM and trigger instrument voices.
 4. Mix active voices and output to the speaker.
 
+By default everything runs on a single core (core 0), but you can set the define `AUDIO_ON_CORE1` to run the audio processing on core 1.
+
 ### Mode 1 — Instrument Play Mode (MVP)
 
 "The toy mode."
