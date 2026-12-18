@@ -18,7 +18,7 @@ This README is the project spec. As features are added, this document should be 
 | **Standalone** | Runs on batteries, has its own speaker, needs no computer or phone to operate. |
 | **Simple & hackable** | Built on Raspberry Pi Pico 2 with through-hole-friendly parts where possible, so it can be extended (more buttons, MIDI out, etc.). |
 
-**Out of scope for now:** 16th-note (1/4 beat) resolution, song mode / chaining patterns, sample loading from SD card, USB MIDI, replaceable batteries (the final unit uses an internal rechargeable cell charged via USB).
+**Out of scope for now:** 16th-note (1/4 beat) resolution, song mode / chaining patterns, sample loading from SD card, USB MIDI.
 
 ---
 
@@ -33,8 +33,10 @@ This README is the project spec. As features are added, this document should be 
 | OLED display | 1 | 0.96" 128x64 I2C SSD1306 OLED display to show active pattern, step playhead, BPM, and instrument track. |
 | Speaker | 1 | Small 4 Ω speaker (3 W) driven by tiny amp (MAX98357A). |
 | LEDs | 8 | One per beat button (optional if buttons have built-in LEDs). |
-| Rechargeable battery (internal) | 1 | Type and size TBD; will be mounted inside the 3D-printed enclosure. |
-| USB power (for development) | 1 | Used to power the Pico during software-first development before the battery is fitted. |
+| 2N3904 transistors | 8 | One per LED. |
+| 2.2k resistors | 8 | Transistor base resistor. |
+| LiPo Battery | 1 | I picked a 1200mAh. |
+| Adafruit bq25185 | 1 | Battery charger. |
 | On/off switch | 1 | Physical slide or toggle switch to cut power when not in use. |
 | Enclosure | 1 | 3D printed by you; sized to hold the Pico, battery, controls, and display(s). |
 
@@ -49,13 +51,23 @@ This README is the project spec. As features are added, this document should be 
 | Step LEDs | GP16–GP22,GP26 | One LED per step (optional). |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
 
-### Power & Battery
+### LEDs wiring
 
-- **Development:** Powered via **USB-C** from a computer or USB power bank while the software is being written first.
-- **Final:** Internal **rechargeable battery** (type and size TBD — e.g., LiPo or LiFePO4) mounted inside the 3D-printed enclosure, with a charging circuit TBD.
-- A physical **on/off switch** cuts power to the whole board when not in use.
-- Battery life target: several hours of intermittent play.
+- LED outputs from the pico are going to the base of each transistor via a 2.2k resistor.
+- All transistor's emitter go to GND.
+- Each LED's cathode (`-`) goes to a transistor's collector.
+- LED's annode (`+`) goes to 5V. The buttons we're using have a built-in current limiting resistor already.
 
+### Buttons wiring
+
+- One side of all the buttons goes to GND.
+- The other side goes to each respective pico inputs.
+
+### Power handling
+
+- The bq25185's USB port will be the only exposed USB port.
+- Power distrubution to the pico from usb and battery will be handled by the bq25185.
+- A micro usb cable will be connected to the bq25185 and plugged onto the pico to deliver power and data.
 
 ---
 
@@ -233,4 +245,9 @@ We provide a convenient top-level **Makefile** to automate checking prerequisite
 3. **Clean build artifacts**:
    ```bash
    make clean
+   ```
+
+4. **Open the serial terminal**:
+   ```bash
+   make debug
    ```

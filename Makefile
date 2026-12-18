@@ -46,10 +46,16 @@ build: setup-sdk
 	@cd $(BUILD_DIR) && make -j$$(nproc)
 	@echo "Build complete. UF2 and binaries located in $(BUILD_DIR)/"
 
-flash: 
+flash:
 	@echo "Flashing firmware via picotool..."
 	@sudo picotool load -f $(BUILD_DIR)/drum_machine.uf2
 	@echo "Flash complete!"
+
+debug:
+	@if ! which tio > /dev/null; then \
+		echo "tio not found. Installing..."; \
+		sudo apt update && sudo apt install tio
+	@sudo tio /dev/ttyACM0
 
 clean:
 	@echo "Cleaning build artifacts..."
