@@ -10,6 +10,7 @@
 #include "shared.h"
 #include "config.h"
 #include "audio.h"
+#include "samples.h"
 
 #include <stdio.h>
 #include "pico/stdlib.h"
@@ -68,6 +69,10 @@ static void leds_update(void) {
 
 static void cycle_track(int8_t delta) {
     selected_track = (selected_track + delta + NUM_INSTRUMENTS) % NUM_INSTRUMENTS;
+}
+
+static void cycle_instrument_set(int8_t delta) {
+    active_collection = (active_collection + delta + NUM_COLLECTIONS) % NUM_COLLECTIONS;
 }
 
 static void toggle_step(uint8_t step_index) {
@@ -168,6 +173,11 @@ uint8_t inputs_update(void) {
 
     if (current_mode == MODE_PLAY) {
         /* --- Mode 1: Instrument play --- */
+        /* Short press on menu button cycles instrument set */
+        if (menu_short) {
+            cycle_instrument_set(1);
+        }
+
         for (int i = 0; i < NUM_BUTTONS; i++) {
             if (button_presses & (1u << i)) {
                 audio_trigger_voice(button_to_inst[i]);

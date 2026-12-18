@@ -130,7 +130,7 @@ Each button toggles its step for the currently selected instrument. A lit LED ab
 
 | Mode | Action | What it does |
 |---------|------|------|
-| Instrument mode | Short press | Nothing |
+| Instrument mode | Short press | Change instrument set |
 | Instrument mode | Long press | Go to Sequencer mode |
 | Sequencer mode | Short press | Change instrument track |
 | Sequencer mode | Long press | Go to Settings menu |
