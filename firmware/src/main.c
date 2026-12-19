@@ -9,6 +9,7 @@
 #include "shared.h"
 #include "audio.h"
 #include "inputs.h"
+#include "leds.h"
 #include "display.h"
 
 #include <stdio.h>
@@ -20,6 +21,7 @@ int main(void) {
 
     /* Initialise inputs and LEDs */
     inputs_init();
+    led_init();
 
     /* Initialise display */
     //display_init();

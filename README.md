@@ -46,9 +46,9 @@ This README is the project spec. As features are added, this document should be 
 |----------|------|-------|
 | I2C Display (SDA, SCL) | GP0 (SDA), GP1 (SCL) | I2C bus for the SSD1306 0.96" OLED display. |
 | I2S Amp (MAX98357A) | GP2 (BCLK/SCK), GP3 (LRCLK/WS), GP4 (DIN) | Audio output via DMA-driven I2S to MAX98357A (GAIN and SD left floating for default mono mode). |
-| Beat buttons 1–8 | GP5–GP12 | Inputs with pull-ups; each toggles its step. |
-| Menu push buttons | GP13 | Push to enter / validate, long press to change mode. |
-| Step LEDs | GP16–GP22,GP26 | One LED per step (optional). |
+| Step LEDs | GP5–GP12 | One LED per step (optional). |
+| Menu push buttons | GP27 | Push to enter / validate, long press to change mode. |
+| Beat buttons 1–8 | GP16–GP22,GP26 | Inputs with pull-ups; each toggles its step. |
 | On/off switch | — | Cuts power to the whole board; not a GPIO. |
 
 ### LEDs wiring

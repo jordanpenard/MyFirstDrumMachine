@@ -15,6 +15,7 @@
 #include "shared.h"
 #include "config.h"
 #include "samples.h"
+#include "leds.h"
 
 #include <stdio.h>
 #include <math.h>
@@ -167,6 +168,9 @@ void process_audio(struct audio_buffer_pool *producer_pool) {
                 voice_start((uint8_t)inst);
             }
         }
+
+        led_flash(active_step, 100);
+
     }
 
     int8_t trig;

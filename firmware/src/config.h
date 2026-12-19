@@ -4,14 +4,15 @@
 /* --- Hardware pins (RP2350 GPIO numbers) --- */
 
 /* 8 beat/step buttons, inputs with pull-ups */
-#define BUTTON_PINS {5, 6, 7, 8, 9, 10, 11, 12}
+#define BUTTON_PINS {16, 17, 18, 19, 20, 21, 22, 26}
 #define NUM_BUTTONS 8
 
 /* Menu button, inputs with pull-ups */
-#define MENU_BTN 13
+#define MENU_BTN 27
 
 /* Step LEDs (one per beat button) */
-#define LED_PINS {16, 17, 18, 19, 20, 21, 22, 26}
+#define LED_GPIO_BASE 5
+#define LED_COUNT     8
 
 /* --- I2C Display (SSD1306 128x64) --- */
 #define I2C_PORT         i2c0

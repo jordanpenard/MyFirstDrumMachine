@@ -41,6 +41,8 @@ add_executable(drum_machine
     src/audio.h
     src/inputs.c
     src/inputs.h
+    src/leds.c
+    src/leds.h
     src/display.c
     src/display.h
 )

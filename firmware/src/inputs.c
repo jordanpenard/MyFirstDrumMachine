@@ -7,6 +7,7 @@
  */
 
 #include "inputs.h"
+#include "leds.h"
 #include "shared.h"
 #include "config.h"
 #include "audio.h"
@@ -17,7 +18,6 @@
 #include "hardware/gpio.h"
 
 static const uint button_pins[NUM_BUTTONS] = BUTTON_PINS;
-static const uint led_pins[NUM_BUTTONS]    = LED_PINS;
 
 /* Button state: last raw reading, debounce timestamp */
 static bool button_state[NUM_BUTTONS];
@@ -40,35 +40,9 @@ static const uint8_t button_to_inst[NUM_BUTTONS] = {
     INST_CLAP, INST_RIM,   INST_TOM_H,        INST_TOM_L,
 };
 
-static void led_set(uint8_t index, bool on) {
-    if (index < NUM_BUTTONS) {
-        gpio_put(led_pins[index], on ? 1 : 0);
-    }
-}
-
-static void leds_all_off(void) {
-    for (int i = 0; i < NUM_BUTTONS; i++) {
-        gpio_put(led_pins[i], 0);
-    }
-}
-
-static void leds_update(void) {
-    leds_all_off();
-
-    if (current_mode == MODE_SEQUENCE) {
-        /* MODE_SEQUENCE: show pattern for selected track + playhead */
-        for (int i = 0; i < NUM_STEPS; i++) {
-            if (track_patterns[selected_track][i]) {
-                led_set((uint8_t)i, true);   /* step is active */
-            }
-        }
-        /* Playhead: bright flash on active step (from Core 1) */
-        led_set(active_step, true);
-    }
-}
-
 static void cycle_track(int8_t delta) {
     selected_track = (selected_track + delta + NUM_INSTRUMENTS) % NUM_INSTRUMENTS;
+    led_set_base_mask(0);
 }
 
 static void cycle_instrument_set(int8_t delta) {
@@ -85,6 +59,7 @@ static void toggle_step(uint8_t step_index) {
     for (int i = 0; i < NUM_STEPS; i++) {
         track_patterns[selected_track][i] = new_pattern[i];
     }
+    led_toggle(step_index);
 }
 
 void inputs_init(void) {
@@ -95,11 +70,6 @@ void inputs_init(void) {
         gpio_pull_up(button_pins[i]);
         button_state[i] = true;   /* released */
         button_debounce_time[i] = get_absolute_time();
-
-        /* Initialise step LEDs as outputs */
-        gpio_init(led_pins[i]);
-        gpio_set_dir(led_pins[i], GPIO_OUT);
-        gpio_put(led_pins[i], 0);
     }
 
     /* Initialise menu button */
@@ -168,7 +138,7 @@ uint8_t inputs_update(void) {
     if (menu_long) {
         current_mode = (current_mode == MODE_PLAY) ? MODE_SEQUENCE : MODE_PLAY;
         sequencer_running = (current_mode == MODE_SEQUENCE);
-        leds_all_off();
+        led_set_base_mask(0);
     }
 
     if (current_mode == MODE_PLAY) {
@@ -181,6 +151,7 @@ uint8_t inputs_update(void) {
         for (int i = 0; i < NUM_BUTTONS; i++) {
             if (button_presses & (1u << i)) {
                 audio_trigger_voice(button_to_inst[i]);
+                led_flash(i, 100);
             }
         }
     } else {
@@ -197,7 +168,7 @@ uint8_t inputs_update(void) {
         }
     }
 
-    leds_update();
+    led_update();
 
     return current_mode;
 }
