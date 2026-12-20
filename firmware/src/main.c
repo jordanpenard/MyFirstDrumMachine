@@ -24,7 +24,7 @@ int main(void) {
     led_init();
 
     /* Initialise display */
-    //display_init();
+    display_init();
 
     /* Initialise playback state (Core 0 owns sequencer_running, defaults to false in play mode) */
     sequencer_running = false;
@@ -51,7 +51,7 @@ int main(void) {
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_display_ms >= 100) {
             last_display_ms = now;
-            //display_update(mode, track, active_step, track_patterns);
+            display_update(mode, track, active_step, track_patterns);
         }
     }
 

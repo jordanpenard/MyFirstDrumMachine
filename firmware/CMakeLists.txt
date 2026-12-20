@@ -110,6 +110,7 @@ target_link_libraries(drum_machine
 target_compile_definitions(drum_machine PRIVATE
     # compile time configuration of I2S
     PICO_AUDIO_I2S_MONO_INPUT=1
+    AUDIO_ON_CORE1=1
 )
 
 # Enable output of binary, hex, uf2, etc.
