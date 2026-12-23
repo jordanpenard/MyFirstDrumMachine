@@ -1,4 +1,6 @@
 import pathlib, struct, sys, wave, urllib.request, os
+from PIL import Image
+from io import BytesIO
 
 # Define the collections structure with display names, raw GitHub source URLs, and per-instrument default gains
 COLLECTIONS = [
@@ -94,10 +96,26 @@ def bmp_to_c_array(bmp_path: str, array_name: str) -> str:
     with open(bmp_path, "rb") as f:
         raw_bytes = f.read()
 
+    # Generates a 32x32 smaller version of the image as well
+    with Image.open(bmp_path) as img:
+        img = img.convert("1", dither=Image.Dither.NONE)
+        img = img.resize((32, 32), Image.Resampling.NEAREST)
+
+        buffer = BytesIO()
+        img.save(buffer, format="BMP")
+        small_raw_bytes = buffer.getvalue()
+
     lines = [f"static const uint8_t {array_name}[{len(raw_bytes)}] = {{"]
     for i in range(0, len(raw_bytes), 16):
         chunk = ", ".join(f"0x{b:02X}" for b in raw_bytes[i:i + 16])
         comma = "," if i + 16 < len(raw_bytes) else ""
+        lines.append(f"    {chunk}{comma}")
+    lines.append("};")
+
+    lines.append(f"static const uint8_t {array_name}_small[{len(small_raw_bytes)}] = {{")
+    for i in range(0, len(small_raw_bytes), 16):
+        chunk = ", ".join(f"0x{b:02X}" for b in small_raw_bytes[i:i + 16])
+        comma = "," if i + 16 < len(small_raw_bytes) else ""
         lines.append(f"    {chunk}{comma}")
     lines.append("};")
 
@@ -123,6 +141,7 @@ def main():
         "    const char *name;",
         "    const int16_t *data;",
         "    const uint8_t *icon;",
+        "    const uint8_t *icon_small;",
         "    size_t len;",
         "    uint8_t default_gain;",
         "} InstrumentSample;",
@@ -167,7 +186,7 @@ def main():
             gain = inst.get("gain", 200)
 
             inst_struct_entries.append(
-                f'    {{"{inst["name"]}", {var_prefix}_data, {var_prefix}_icon, {var_prefix}_len, {gain}}}'
+                f'    {{"{inst["name"]}", {var_prefix}_data, {var_prefix}_icon, {var_prefix}_icon_small, {var_prefix}_len, {gain}}}'
             )
 
         col_struct_name = f"instrument_collection_mode_{col['mode']}"

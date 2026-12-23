@@ -10,9 +10,14 @@ all: build
 
 check-deps:
 	@echo "Checking prerequisites..."
-	@which arm-none-eabi-gcc > /dev/null || { echo "Error: arm-none-eabi-gcc not found. Please install ARM GNU Toolchain."; exit 1; }
-	@which cmake > /dev/null || { echo "Error: cmake not found. Please install CMake."; exit 1; }
-	@which ninja > /dev/null || which make > /dev/null || { echo "Error: make or ninja not found."; exit 1; }
+	@if ! which arm-none-eabi-gcc > /dev/null; then \
+		echo "arm-none-eabi-gcc not found. Installing..."; \
+		sudo apt update && sudo apt install gcc-arm-none-eabi; \
+	fi
+	@if ! which cmake > /dev/null; then \
+		echo "cmake not found. Installing..."; \
+		sudo apt update && sudo apt install cmake; \
+	fi
 	@if [ ! -d "$(PICO_SDK_PATH)" ]; then \
 		echo "Pico SDK not found at $(PICO_SDK_PATH)."; \
 		git clone --branch master https://github.com/raspberrypi/pico-sdk.git $(PICO_SDK_PATH); \

@@ -33,15 +33,15 @@ void display_update(uint8_t mode, uint8_t track, uint8_t step,
                     volatile const uint8_t patterns[NUM_INSTRUMENTS][NUM_STEPS]) {
     ssd1306_clear(&disp);
 
-    // Header: Mode and BPM
-    char header_buf[32];
-    snprintf(header_buf, sizeof(header_buf), "%s | BPM:%d", (mode == MODE_PLAY) ? "PLAY" : "SEQ", bpm);
-    ssd1306_draw_string(&disp, 2, 2, 1, header_buf);
-
-    // Divider line
-    ssd1306_draw_line(&disp, 0, 12, 127, 12);
-
     if (mode == MODE_SEQUENCE) {
+        // Header: BPM
+        char header_buf[32];
+        snprintf(header_buf, sizeof(header_buf), "BPM:%d", bpm);
+        ssd1306_draw_string(&disp, 2, 2, 1, header_buf);
+
+        // Divider line
+        ssd1306_draw_line(&disp, 0, 12, 64, 12);
+
         // Sequencer Mode Display
         const char *inst_name = instrument_collections[active_collection]->instruments[track % NUM_INSTRUMENTS].name;
         const uint8_t *inst_icon = instrument_collections[active_collection]->instruments[track % NUM_INSTRUMENTS].icon;
@@ -53,8 +53,8 @@ void display_update(uint8_t mode, uint8_t track, uint8_t step,
         // Draw 8 step boxes (2 rows of 4)
         int box_w = 14;
         int box_h = 14;
-        int start_x = 2;
-        int start_y = 34;
+        int start_x = 0;
+        int start_y = 32;
 
         for (int i = 0; i < NUM_STEPS; i++) {
             int x = start_x + (i%4) * (box_w + 2);
@@ -74,7 +74,18 @@ void display_update(uint8_t mode, uint8_t track, uint8_t step,
                 }
             }
         }
-    } 
+    } else if (mode == MODE_PLAY) {
+        for (int i = 0; i < NUM_INSTRUMENTS; i++) {
+            const uint8_t *inst_icon = instrument_collections[active_collection]->instruments[i].icon_small;
+            int x = (i % 4) * 32;
+            int y = (i / 4) * 32;
+            ssd1306_bmp_show_image_with_offset(&disp, inst_icon, 128, x, y);
+        }
+        ssd1306_clear_square(&disp, 0, 32, 128, 1);
+        ssd1306_clear_square(&disp, 32, 0, 1, 64);
+        ssd1306_clear_square(&disp, 64, 0, 1, 64);
+        ssd1306_clear_square(&disp, 96, 0, 1, 66);
+    }
 
     ssd1306_show(&disp);
 }
