@@ -20,21 +20,22 @@ check-deps:
 	fi
 	@if [ ! -d "$(PICO_SDK_PATH)" ]; then \
 		echo "Pico SDK not found at $(PICO_SDK_PATH)."; \
-		git clone --branch master https://github.com/raspberrypi/pico-sdk.git $(PICO_SDK_PATH); \
+		git clone --branch 2.2.0 https://github.com/raspberrypi/pico-sdk.git $(PICO_SDK_PATH); \
 		cd $(PICO_SDK_PATH) && git submodule update --init; \
 	else \
 		echo "Pico SDK found at $(PICO_SDK_PATH)."; \
 	fi
 	@if [ ! -d "$(PICO_EXTRAS_PATH)" ]; then \
 		echo "pico-extras not found at $(PICO_EXTRAS_PATH)."; \
-		git clone --branch master https://github.com/raspberrypi/pico-extras.git $(PICO_EXTRAS_PATH); \
+		git clone https://github.com/raspberrypi/pico-extras.git $(PICO_EXTRAS_PATH); \
+		cd $(PICO_EXTRAS_PATH) && git checkout 52fd7a786ce47c989afeaee67e0c6aebee56ed2d; \
 	else \
 		echo "pico-extras found at $(PICO_EXTRAS_PATH)."; \
 	fi
 	@if ! which picotool > /dev/null; then \
 		echo "picotool not found. Cloning and building picotool..."; \
 		sudo apt update && sudo apt install libusb-1.0-0-dev; \
-		git clone --branch master https://github.com/raspberrypi/picotool.git /tmp/picotool; \
+		git clone --branch 2.2.0 https://github.com/raspberrypi/picotool.git /tmp/picotool; \
 		mkdir -p /tmp/picotool/build; \
 		cd /tmp/picotool/build && cmake -DPICO_SDK_PATH=$(PICO_SDK_PATH) .. && make -j$$(nproc); \
 		sudo make install; \
@@ -66,5 +67,5 @@ clean:
 	@echo "Cleaning build artifacts..."
 	@rm -rf $(BUILD_DIR)
 	@rm -rf firmware/wavs
-	@rm -f firmware/src/samples.h
+	@rm -f firmware/src/samples.h # legacy location, now generated in build/
 	@echo "Clean complete."

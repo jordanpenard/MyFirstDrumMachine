@@ -15,19 +15,22 @@ project(drum_machine C CXX ASM)
 # Initialize the SDK
 pico_sdk_init()
 
-# Initialize pico-extras (provides pico_audio_i2s)
+# pico-extras provides pico_audio_i2s. It has no pico_extras_init.cmake
+# (the old code checked for one and silently skipped it); the needed
+# subdirectories are added explicitly below. Fail early with a clear
+# message if the path is wrong.
 set(PICO_EXTRAS_PATH "${PICO_EXTRAS_PATH}" CACHE PATH "Path to pico-extras")
-if(EXISTS "${PICO_EXTRAS_PATH}/pico_extras_init.cmake")
-    include(${PICO_EXTRAS_PATH}/pico_extras_init.cmake)
-    pico_extras_init()
+if(NOT EXISTS "${PICO_EXTRAS_PATH}/src/common/pico_audio/CMakeLists.txt")
+    message(FATAL_ERROR "pico-extras not found at ${PICO_EXTRAS_PATH}")
 endif()
 
 # Automatically download the pico_ssd1306 repository from GitHub
 include(FetchContent)
+# Pinned to a specific commit (was tracking the moving main branch).
 FetchContent_Declare(
     pico_ssd1306
     GIT_REPOSITORY https://github.com/daschr/pico-ssd1306.git
-    GIT_TAG        main
+    GIT_TAG        8467f5b06ebd7bfa7b53e4ebc83dfdc6f396e4eb
 )
 FetchContent_MakeAvailable(pico_ssd1306)
 
@@ -50,14 +53,36 @@ add_executable(drum_machine
     src/display.h
 )
 
-# Generate samples.h from wavs folder
+# Generate samples.h from WAV samples + bitmap icons.
+# The header is generated into the build directory (not the source
+# tree), and the custom command depends on the generator script, every
+# icon, and every downloaded WAV, so editing any of them regenerates
+# the header and rebuilds dependents. CONFIGURE_DEPENDS re-globs at
+# build time so newly downloaded WAVs are picked up as dependencies.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+file(GLOB SAMPLE_ICONS CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/icons/*.bmp)
+file(GLOB_RECURSE SAMPLE_WAVS CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/wavs/*.wav)
+set(GENERATED_SAMPLES_H ${CMAKE_CURRENT_BINARY_DIR}/generated/samples.h)
 add_custom_command(
-    OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/src/samples.h
-    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py ${CMAKE_CURRENT_SOURCE_DIR}/wavs ${CMAKE_CURRENT_SOURCE_DIR}/icons ${CMAKE_CURRENT_SOURCE_DIR}/src/samples.h
+    OUTPUT ${GENERATED_SAMPLES_H}
+    COMMAND ${CMAKE_COMMAND} -E make_directory
+            ${CMAKE_CURRENT_BINARY_DIR}/generated
+    COMMAND ${Python3_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py
+            ${CMAKE_CURRENT_SOURCE_DIR}/wavs
+            ${CMAKE_CURRENT_SOURCE_DIR}/icons
+            ${GENERATED_SAMPLES_H}
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py
-    COMMENT "Generating samples.h from WAV files"
+            ${SAMPLE_ICONS}
+            ${SAMPLE_WAVS}
+    COMMENT "Generating samples.h from WAV files and icons"
+    VERBATIM
 )
-target_sources(drum_machine PRIVATE src/samples.h)
+target_sources(drum_machine PRIVATE ${GENERATED_SAMPLES_H})
+target_include_directories(drum_machine PRIVATE
+    ${CMAKE_CURRENT_BINARY_DIR}/generated)
 
 # Wrap the downloaded pico_ssd1306 C/H files into a linkable CMake library target
 add_library(pico_ssd1306 INTERFACE)
