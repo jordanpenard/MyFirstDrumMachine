@@ -1,15 +1,17 @@
 #include "shared.h"
 
-/* Track patterns: each instrument has 8 steps (on/off) */
-volatile uint8_t track_patterns[NUM_INSTRUMENTS][NUM_STEPS] = {
-    {1, 0, 0, 0, 1, 0, 0, 0},   /* kick:         beats 1 and 3 */
-    {0, 0, 1, 0, 0, 0, 1, 0},   /* snare:        beats 2 and 4 */
-    {0, 0, 0, 0, 0, 0, 0, 0},   /* hihat_closed: every step    */
-    {0, 0, 0, 0, 0, 0, 0, 0},   /* hihat_open:   off           */
-    {0, 0, 0, 0, 1, 0, 0, 0},   /* clap:         step 5        */
-    {0, 0, 0, 1, 0, 0, 0, 0},   /* rim:          step 4        */
-    {0, 1, 0, 0, 0, 1, 0, 0},   /* tom_h:        steps 2 and 6 */
-    {1, 0, 0, 0, 0, 0, 0, 0},   /* tom_l:        step 1        */
+/* Track patterns: bitmask per instrument, bit i = step i.
+ * (Preserves the previous array initialisation exactly, including
+ * hi-hat closed starting empty.) */
+_Atomic uint8_t track_patterns[NUM_INSTRUMENTS] = {
+    0x11,   /* kick:         steps 1 and 5 (beats 1 and 3) */
+    0x44,   /* snare:        steps 3 and 7 (beats 2 and 4) */
+    0x00,   /* hihat_closed: off */
+    0x00,   /* hihat_open:   off */
+    0x10,   /* clap:         step 5 */
+    0x08,   /* rim:          step 4 */
+    0x22,   /* tom_h:        steps 2 and 6 */
+    0x01,   /* tom_l:        step 1 */
 };
 
 /* Single-producer / single-consumer event queue */

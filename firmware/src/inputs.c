@@ -50,15 +50,8 @@ static void cycle_instrument_set(int8_t delta) {
 }
 
 static void toggle_step(uint8_t step_index) {
-    /* Atomic swap: replace the row so Core 1 sees a consistent pattern */
-    uint8_t new_pattern[NUM_STEPS];
-    for (int i = 0; i < NUM_STEPS; i++) {
-        new_pattern[i] = track_patterns[selected_track][i];
-    }
-    new_pattern[step_index] = !new_pattern[step_index];
-    for (int i = 0; i < NUM_STEPS; i++) {
-        track_patterns[selected_track][i] = new_pattern[i];
-    }
+    /* Atomic bitmask toggle: Core 1 always sees a complete pattern. */
+    track_pattern_toggle(selected_track, step_index);
     led_toggle(step_index);
 }
 

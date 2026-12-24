@@ -184,7 +184,7 @@ void process_audio(struct audio_buffer_pool *producer_pool) {
         active_step = step;
 
         for (int inst = 0; inst < NUM_INSTRUMENTS; inst++) {
-            if (track_patterns[inst][step]) {
+            if (pattern_step_is_set(track_pattern_get((uint8_t)inst), step)) {
                 voice_start((uint8_t)inst);
             }
         }

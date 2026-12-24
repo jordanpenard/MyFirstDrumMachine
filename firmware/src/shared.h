@@ -1,6 +1,7 @@
 #ifndef SHARED_H
 #define SHARED_H
 
+#include <stdatomic.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include "config.h"
@@ -24,8 +25,49 @@
  * One-directional ownership per variable avoids races.
  */
 
-/* Track patterns: each instrument has 8 steps (on/off) */
-extern volatile uint8_t track_patterns[NUM_INSTRUMENTS][NUM_STEPS];
+/*
+ * Track patterns: one uint8_t bitmask per instrument, bit i = step i.
+ *
+ * Ownership: Core 0 is the only writer (pattern editing); Core 1 reads
+ * a whole mask per step. The masks are _Atomic so a read always sees a
+ * complete old or new pattern, never a torn mix — a plain uint8_t
+ * read-modify-write would not guarantee that across cores. Relaxed
+ * ordering is sufficient: the mask carries no other data with it.
+ */
+extern _Atomic uint8_t track_patterns[NUM_INSTRUMENTS];
+
+/* Pure bitmask helpers (bounds-safe for any step index). */
+static inline bool pattern_step_is_set(uint8_t mask, uint8_t step) {
+    return step < NUM_STEPS && (mask & (uint8_t)(1u << step)) != 0;
+}
+static inline uint8_t pattern_toggle_step(uint8_t mask, uint8_t step) {
+    return step < NUM_STEPS ? (uint8_t)(mask ^ (1u << step)) : mask;
+}
+static inline uint8_t pattern_set_step(uint8_t mask, uint8_t step) {
+    return step < NUM_STEPS ? (uint8_t)(mask | (1u << step)) : mask;
+}
+static inline uint8_t pattern_clear_step(uint8_t mask, uint8_t step) {
+    return step < NUM_STEPS ? (uint8_t)(mask & ~(1u << step)) : mask;
+}
+static inline uint8_t pattern_clear_all(void) { return 0; }
+static inline uint8_t pattern_set_all(void) {
+    return (uint8_t)((1u << NUM_STEPS) - 1u);
+}
+
+/* Cross-core accessors. track_pattern_toggle is Core 0 only (sole writer). */
+static inline uint8_t track_pattern_get(uint8_t instrument) {
+    return instrument < NUM_INSTRUMENTS
+        ? atomic_load_explicit(&track_patterns[instrument],
+                               memory_order_relaxed)
+        : 0;
+}
+static inline void track_pattern_toggle(uint8_t instrument, uint8_t step) {
+    if (instrument < NUM_INSTRUMENTS && step < NUM_STEPS) {
+        atomic_fetch_xor_explicit(&track_patterns[instrument],
+                                  (uint8_t)(1u << step),
+                                  memory_order_relaxed);
+    }
+}
 
 /* Single-producer / single-consumer note trigger event queue */
 extern volatile int8_t note_event_queue[EVENT_QUEUE_SIZE];

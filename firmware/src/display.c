@@ -30,7 +30,7 @@ void display_init(void) {
 }
 
 void display_update(uint8_t mode, uint8_t track, uint8_t step,
-                    volatile const uint8_t patterns[NUM_INSTRUMENTS][NUM_STEPS]) {
+                    uint8_t pattern) {
     ssd1306_clear(&disp);
 
     if (mode == MODE_SEQUENCE) {
@@ -59,7 +59,7 @@ void display_update(uint8_t mode, uint8_t track, uint8_t step,
         for (int i = 0; i < NUM_STEPS; i++) {
             int x = start_x + (i%4) * (box_w + 2);
             int y = start_y + (i/4) * 16;
-            bool active_pat = patterns[track][i];
+            bool active_pat = pattern_step_is_set(pattern, (uint8_t)i);
             bool is_playhead = (i == step);
 
             if (active_pat) {
