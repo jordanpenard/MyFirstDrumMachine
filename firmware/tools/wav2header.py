@@ -1,5 +1,9 @@
 import pathlib, struct, sys, wave, urllib.request, os
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    sys.exit("error: Pillow is required to generate samples.h "
+             "(pip install Pillow, or apt install python3-pil)")
 from io import BytesIO
 
 # Define the collections structure with display names, raw GitHub source URLs, and per-instrument default gains
@@ -34,7 +38,7 @@ COLLECTIONS = [
     }
 ]
 
-def download_collections(wav_dir):
+def download_collections(wav_dir, allow_missing=False):
     wav_dir.mkdir(parents=True, exist_ok=True)
     for col in COLLECTIONS:
         col_dir = wav_dir / f"mode_{col['mode']}"
@@ -52,7 +56,10 @@ def download_collections(wav_dir):
                     with urllib.request.urlopen(req) as resp, open(dest, "wb") as f:
                         f.write(resp.read())
                 except Exception as e:
-                    print(f"Error downloading {inst['url']}: {e}")
+                    msg = f"failed to download {inst['name']} from {inst['url']}: {e}"
+                    if not allow_missing:
+                        raise SystemExit(f"error: {msg}")
+                    print(f"Warning: {msg}")
 
 # Must match SAMPLE_RATE in firmware/src/config.h: the firmware plays
 # every sample at this rate, so sources are resampled to it here.
@@ -154,15 +161,22 @@ def bmp_to_c_array(bmp_path: str, array_name: str) -> str:
     return "\n".join(lines)
 
 def main():
-    if len(sys.argv) < 3:
-        print("Usage: python3 wav2header.py <wav_folder> <bmp_folder> <output_header.h>")
+    # Missing/unreadable samples are a build error by default: a
+    # silently silent instrument is worse than a failed build.
+    # --allow-missing-samples restores the old silent fallback for
+    # development without network/sample access.
+    args = [a for a in sys.argv[1:] if a != "--allow-missing-samples"]
+    allow_missing = len(args) != len(sys.argv) - 1
+    if len(args) < 3:
+        print("Usage: python3 wav2header.py <wav_folder> <bmp_folder> "
+              "<output_header.h> [--allow-missing-samples]")
         sys.exit(1)
 
-    wav_dir = pathlib.Path(sys.argv[1]).resolve()
-    bmp_dir = pathlib.Path(sys.argv[2]).resolve()
-    out_path = pathlib.Path(sys.argv[3]).resolve()
+    wav_dir = pathlib.Path(args[0]).resolve()
+    bmp_dir = pathlib.Path(args[1]).resolve()
+    out_path = pathlib.Path(args[2]).resolve()
 
-    download_collections(wav_dir)
+    download_collections(wav_dir, allow_missing)
 
     out_lines = [
         "#pragma once",
@@ -203,9 +217,15 @@ def main():
                     samples = process_wav(wav_path)
                     print(f"Processed Mode {col['mode']} / {inst['name']}: {len(samples)} samples")
                 except Exception as e:
-                    print(f"Error processing {wav_path}: {e}")
+                    if not allow_missing:
+                        raise SystemExit(f"error: processing {wav_path}: {e}")
+                    print(f"Warning: processing {wav_path}: {e}; using silent fallback")
+            elif not allow_missing:
+                raise SystemExit(
+                    f"error: sample not found: {wav_path} "
+                    "(use --allow-missing-samples for a silent fallback)")
             else:
-                print(f"Warning: {wav_path} not found. Using empty fallback.")
+                print(f"Warning: {wav_path} not found. Using silent fallback.")
 
             out_lines.append(f"static const size_t {var_prefix}_len = {len(samples)};")
             out_lines.append(f"static const int16_t {var_prefix}_data[{len(samples)}] = {{")

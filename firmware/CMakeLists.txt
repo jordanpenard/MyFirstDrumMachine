@@ -60,6 +60,22 @@ add_executable(drum_machine
 # the header and rebuilds dependents. CONFIGURE_DEPENDS re-globs at
 # build time so newly downloaded WAVs are picked up as dependencies.
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+# wav2header.py needs Pillow for icon conversion; fail at configure
+# time with a clear message instead of mid-build.
+execute_process(
+    COMMAND ${Python3_EXECUTABLE} -c "import PIL"
+    RESULT_VARIABLE PILLOW_CHECK_RESULT
+    OUTPUT_QUIET ERROR_QUIET)
+if(NOT PILLOW_CHECK_RESULT EQUAL 0)
+    message(FATAL_ERROR
+        "Python Pillow is required to generate samples.h. "
+        "Install it with: pip install Pillow (or apt install python3-pil)")
+endif()
+option(ALLOW_MISSING_SAMPLES
+    "Build with silent fallback if a sample cannot be downloaded/read" OFF)
+if(ALLOW_MISSING_SAMPLES)
+    set(WAV2HEADER_EXTRA_ARGS --allow-missing-samples)
+endif()
 file(GLOB SAMPLE_ICONS CONFIGURE_DEPENDS
      ${CMAKE_CURRENT_SOURCE_DIR}/icons/*.bmp)
 file(GLOB_RECURSE SAMPLE_WAVS CONFIGURE_DEPENDS
@@ -74,6 +90,7 @@ add_custom_command(
             ${CMAKE_CURRENT_SOURCE_DIR}/wavs
             ${CMAKE_CURRENT_SOURCE_DIR}/icons
             ${GENERATED_SAMPLES_H}
+            ${WAV2HEADER_EXTRA_ARGS}
     DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/tools/wav2header.py
             ${SAMPLE_ICONS}
             ${SAMPLE_WAVS}
