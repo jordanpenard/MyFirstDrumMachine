@@ -40,9 +40,21 @@ static const uint8_t button_to_inst[NUM_BUTTONS] = {
     INST_CLAP, INST_RIM,   INST_TOM_H,        INST_TOM_L,
 };
 
+/*
+ * Keep the LED base mask in sync with what the user should see:
+ * the selected track's pattern in sequencer mode, dark in play mode
+ * (where flashes indicate button presses). Called at init, on track
+ * change, on mode change, and after pattern edits.
+ */
+static void sync_led_base_mask(void) {
+    led_set_base_mask(current_mode == MODE_SEQUENCE
+                          ? track_pattern_get(selected_track)
+                          : 0);
+}
+
 static void cycle_track(int8_t delta) {
     selected_track = (selected_track + delta + NUM_INSTRUMENTS) % NUM_INSTRUMENTS;
-    led_set_base_mask(0);
+    sync_led_base_mask();
 }
 
 static void cycle_instrument_set(int8_t delta) {
@@ -52,7 +64,7 @@ static void cycle_instrument_set(int8_t delta) {
 static void toggle_step(uint8_t step_index) {
     /* Atomic bitmask toggle: Core 1 always sees a complete pattern. */
     track_pattern_toggle(selected_track, step_index);
-    led_toggle(step_index);
+    sync_led_base_mask();
 }
 
 void inputs_init(void) {
@@ -71,6 +83,8 @@ void inputs_init(void) {
     gpio_pull_up(MENU_BTN);
     menu_state = true;
     menu_debounce_time = get_absolute_time();
+
+    sync_led_base_mask();
 }
 
 uint8_t inputs_update(void) {
@@ -131,7 +145,7 @@ uint8_t inputs_update(void) {
     if (menu_long) {
         current_mode = (current_mode == MODE_PLAY) ? MODE_SEQUENCE : MODE_PLAY;
         sequencer_running_set(current_mode == MODE_SEQUENCE);
-        led_set_base_mask(0);
+        sync_led_base_mask();
     }
 
     if (current_mode == MODE_PLAY) {

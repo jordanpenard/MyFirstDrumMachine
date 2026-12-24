@@ -148,13 +148,15 @@ void led_toggle(uint8_t led) {
 }
 
 void led_update(void) {
-    /* Consume flash requests from both cores. Applying them in queue
-     * order means a later request for the same LED replaces the earlier
-     * expiry, matching the previous direct-write behaviour. */
+    /* Consume flash requests from both cores. The two queues are
+     * drained in core order, which is not necessarily request order,
+     * so the later expiry wins: an older request drained second must
+     * not shorten a newer flash for the same LED. */
     for (int core = 0; core < 2; core++) {
         led_flash_event_t event;
         while (flash_queue_pop(&flash_queues[core], &event)) {
-            if (event.led < LED_COUNT) {
+            if (event.led < LED_COUNT &&
+                event.expiry_us > flash_until[event.led]) {
                 flash_until[event.led] = event.expiry_us;
             }
         }
