@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include "config.h"
 
-#define EVENT_QUEUE_SIZE 32
+#define EVENT_QUEUE_SIZE 32u /* power of two */
 
 /*
  * Cross-core shared state.
@@ -69,10 +69,8 @@ static inline void track_pattern_toggle(uint8_t instrument, uint8_t step) {
     }
 }
 
-/* Single-producer / single-consumer note trigger event queue */
-extern volatile int8_t note_event_queue[EVENT_QUEUE_SIZE];
-extern volatile uint8_t note_event_head;
-extern volatile uint8_t note_event_tail;
+/* Note trigger queue state is private to shared.c; use the
+ * audio_trigger_voice()/audio_pop_trigger() API below. */
 
 /* BPM (Core 0 writes; Core 1 reads for step timing) */
 extern volatile uint16_t bpm;
@@ -86,7 +84,20 @@ extern volatile uint8_t active_collection;
 /* Whether the sequencer is currently running (controlled by sequencer state machine) */
 extern volatile bool sequencer_running;
 
+/*
+ * Note trigger queue: genuinely single-producer/single-consumer.
+ * Producer is Core 0 only (inputs.c button handling); consumer is the
+ * audio loop (Core 1, or Core 0 in single-core builds). Do not call
+ * audio_trigger_voice() from Core 1 or an ISR without revisiting this.
+ *
+ * Queue-full policy: drop the newest trigger and count it; the
+ * producer never blocks.
+ */
 void audio_trigger_voice(uint8_t instrument);
 bool audio_pop_trigger(int8_t *instrument);
+
+/* Diagnostics (safe to read from either core). */
+uint32_t audio_trigger_dropped_count(void);
+uint32_t audio_trigger_queue_high_water(void);
 
 #endif /* SHARED_H */
