@@ -54,12 +54,41 @@ def download_collections(wav_dir):
                 except Exception as e:
                     print(f"Error downloading {inst['url']}: {e}")
 
+# Must match SAMPLE_RATE in firmware/src/config.h: the firmware plays
+# every sample at this rate, so sources are resampled to it here.
+TARGET_SAMPLE_RATE = 44100
+
+def resample_linear(samples, src_rate, dst_rate):
+    """Linear-interpolation resample. Adequate for drum one-shots;
+    not a substitute for a proper anti-aliased converter for
+    sustained/tonal material."""
+    if src_rate == dst_rate or not samples:
+        return samples
+    out_len = max(1, round(len(samples) * dst_rate / src_rate))
+    out = []
+    for i in range(out_len):
+        pos = i * src_rate / dst_rate
+        idx = int(pos)
+        frac = pos - idx
+        a = samples[idx]
+        b = samples[idx + 1] if idx + 1 < len(samples) else a
+        out.append(round(a + (b - a) * frac))
+    return tuple(out)
+
 def process_wav(wav_path):
     with wave.open(str(wav_path), "rb") as w:
         nchannels = w.getnchannels()
         sampwidth = w.getsampwidth()
+        framerate = w.getframerate()
         nframes = w.getnframes()
         raw = w.readframes(nframes)
+
+    if nchannels not in (1, 2):
+        raise ValueError(
+            f"{wav_path}: unsupported channel count {nchannels} "
+            "(only mono or stereo; refusing to guess a downmix)")
+    if framerate <= 0:
+        raise ValueError(f"{wav_path}: invalid sample rate {framerate}")
 
     all_samples = []
     if sampwidth == 2:
@@ -81,12 +110,15 @@ def process_wav(wav_path):
         raise ValueError(f"Unsupported sample width {sampwidth}")
 
     if nchannels == 2:
-        samples = []
-        for i in range(0, len(all_samples) - 1, 2):
-            samples.append((all_samples[i] + all_samples[i+1]) // 2)
-        return tuple(samples)
+        mono = [(all_samples[i] + all_samples[i + 1]) // 2
+                for i in range(0, len(all_samples) - 1, 2)]
     else:
-        return tuple(all_samples)
+        mono = all_samples
+
+    if framerate != TARGET_SAMPLE_RATE:
+        print(f"Resampling {pathlib.Path(wav_path).name}: {framerate} Hz -> "
+              f"{TARGET_SAMPLE_RATE} Hz")
+    return resample_linear(tuple(mono), framerate, TARGET_SAMPLE_RATE)
 
 def bmp_to_c_array(bmp_path: str, array_name: str) -> str:
     """
