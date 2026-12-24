@@ -50,18 +50,26 @@ static inline uint16_t sequencer_clock_clamp_bpm(uint16_t bpm) {
     return bpm;
 }
 
-/* Eighth-note interval in us, carrying the division remainder forward. */
-static inline uint32_t sequencer_clock_interval_us(sequencer_clock_t *clock,
-                                                   uint16_t bpm) {
-    bpm = sequencer_clock_clamp_bpm(bpm);
-    if (bpm != clock->last_bpm) {
-        clock->last_bpm = bpm;
-        clock->interval_remainder = 0;
-    }
-    uint32_t numerator = 30000000u + clock->interval_remainder;
-    uint32_t interval = numerator / bpm;
-    clock->interval_remainder = numerator % bpm;
-    return interval;
+/*
+ * Exact elapsed time of k eighth-note steps, given the current
+ * remainder state. Each step interval is
+ * floor((30,000,000 + remainder) / BPM) with the remainder carried
+ * forward; the sum over k steps telescopes to
+ * floor((k * 30,000,000 + remainder) / BPM), so catch-up after a
+ * delayed poll advances the deadline by exactly what stepping one
+ * step at a time would have — no drift, even when skipping.
+ */
+static inline uint64_t sequencer_clock_elapsed_us(
+    const sequencer_clock_t *clock, uint16_t bpm, uint64_t steps) {
+    return (steps * 30000000ull + clock->interval_remainder) / bpm;
+}
+
+/* Advance deadline and remainder state by k steps. */
+static inline void sequencer_clock_advance(sequencer_clock_t *clock,
+                                           uint16_t bpm, uint64_t steps) {
+    uint64_t numerator = steps * 30000000ull + clock->interval_remainder;
+    clock->next_deadline_us += numerator / bpm;
+    clock->interval_remainder = (uint32_t)(numerator % bpm);
 }
 
 static inline void sequencer_clock_start(sequencer_clock_t *clock,
@@ -88,7 +96,12 @@ static inline bool sequencer_clock_poll(sequencer_clock_t *clock,
         return false;
     }
 
-    uint32_t interval = sequencer_clock_interval_us(clock, bpm);
+    bpm = sequencer_clock_clamp_bpm(bpm);
+    if (bpm != clock->last_bpm) {
+        clock->last_bpm = bpm;
+        clock->interval_remainder = 0;
+    }
+
     uint64_t lateness = now_us - clock->next_deadline_us;
 
     if (lateness > clock->max_lateness_us) {
@@ -96,18 +109,27 @@ static inline bool sequencer_clock_poll(sequencer_clock_t *clock,
             lateness > UINT32_MAX ? UINT32_MAX : (uint32_t)lateness;
     }
 
-    if (lateness >= interval) {
-        /* Skip stale steps; play only the most recently due one. */
-        uint64_t missed = lateness / interval;
-        clock->missed_steps += (uint32_t)missed;
-        clock->next_step =
-            (uint8_t)((clock->next_step + missed) % NUM_STEPS);
-        clock->next_deadline_us += missed * interval;
+    /*
+     * Skip stale steps; play only the most recently due one.
+     * missed = largest m with elapsed(m) <= lateness, i.e. the due
+     * step is next_step + m. Start from the exact rational estimate
+     * and adjust by at most one step either way.
+     */
+    uint64_t missed = (lateness * bpm) / 30000000ull;
+    while (sequencer_clock_elapsed_us(clock, bpm, missed + 1) <= lateness) {
+        missed++;
+    }
+    while (missed > 0 &&
+           sequencer_clock_elapsed_us(clock, bpm, missed) > lateness) {
+        missed--;
     }
 
-    *step_out = clock->next_step;
-    clock->next_step = (uint8_t)((clock->next_step + 1u) % NUM_STEPS);
-    clock->next_deadline_us += interval;
+    clock->missed_steps += (uint32_t)missed;
+    *step_out = (uint8_t)((clock->next_step + missed) % NUM_STEPS);
+    clock->next_step =
+        (uint8_t)((clock->next_step + missed + 1u) % NUM_STEPS);
+    sequencer_clock_advance(clock, bpm, missed + 1);
+
     return true;
 }
 
