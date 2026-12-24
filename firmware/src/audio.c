@@ -18,6 +18,7 @@
 #include "leds.h"
 #include "sequencer_clock.h"
 #include "voice_allocator.h"
+#include "audio_mix.h"
 
 #include <stdio.h>
 #include <stdatomic.h>
@@ -72,6 +73,17 @@ static _Atomic uint32_t diag_peak_mix_abs;
 #define DIAG_INC(counter) ((void)0)
 #define DIAG_MAX(counter, value) ((void)0)
 #endif
+
+static _Atomic uint32_t master_gain_q8 = MASTER_GAIN_Q8_DEFAULT;
+
+void audio_set_master_gain_q8(uint32_t gain_q8) {
+    atomic_store_explicit(&master_gain_q8, master_gain_clamp_q8(gain_q8),
+                          memory_order_relaxed);
+}
+
+uint32_t audio_get_master_gain_q8(void) {
+    return atomic_load_explicit(&master_gain_q8, memory_order_relaxed);
+}
 
 static _Atomic uint32_t voice_steal_count;
 static _Atomic uint32_t voice_max_simultaneous;
@@ -159,7 +171,8 @@ static void voice_start(uint8_t instrument) {
     }
 }
 
-static uint32_t render_frame(int16_t *buf, uint32_t num_frames) {
+static uint32_t render_frame(int16_t *buf, uint32_t num_frames,
+                             uint32_t gain_q8) {
     uint32_t peak = 0;
     for (uint32_t i = 0; i < num_frames; i++) {
         int32_t mix = 0;
@@ -182,13 +195,14 @@ static uint32_t render_frame(int16_t *buf, uint32_t num_frames) {
             }
         }
 
+        /* Master gain after summing; peak is post-gain,
+         * pre-saturation, so >32767 in diagnostics means clipping. */
+        mix = apply_master_gain_q8(mix, gain_q8);
+
         uint32_t abs_mix = mix < 0 ? (uint32_t)-mix : (uint32_t)mix;
         if (abs_mix > peak) peak = abs_mix;
 
-        if (mix > 32767) mix = 32767;
-        else if (mix < -32768) mix = -32768;
-
-        buf[i] = (int16_t)mix;
+        buf[i] = saturate_s16(mix);
     }
     return peak;
 }
@@ -244,7 +258,8 @@ void process_audio(struct audio_buffer_pool *producer_pool) {
 #if AUDIO_DIAGNOSTICS_ENABLED
     uint64_t render_start_us = time_us_64();
 #endif
-    uint32_t peak = render_frame(samples, FRAMES_PER_BUFFER);
+    uint32_t peak = render_frame(samples, FRAMES_PER_BUFFER,
+                                 audio_get_master_gain_q8());
 #if AUDIO_DIAGNOSTICS_ENABLED
     uint32_t render_us = (uint32_t)(time_us_64() - render_start_us);
     DIAG_INC(diag_buffers_rendered);

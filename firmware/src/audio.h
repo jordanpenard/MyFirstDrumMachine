@@ -21,6 +21,11 @@ void process_audio(struct audio_buffer_pool *producer_pool);
 uint32_t sequencer_missed_steps(void);
 uint32_t sequencer_max_lateness_us(void);
 
+/* Master gain (Q8: 256 = unity). Safe to set from Core 0;
+ * takes effect from the next audio buffer. */
+void audio_set_master_gain_q8(uint32_t gain_q8);
+uint32_t audio_get_master_gain_q8(void);
+
 /* Voice allocation diagnostics (safe to read from Core 0). */
 uint32_t audio_voice_steals(void);
 uint32_t audio_max_simultaneous_voices(void);

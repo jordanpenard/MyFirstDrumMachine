@@ -64,6 +64,10 @@
 #define AUDIO_DIAGNOSTICS_REPORT_MS 0
 #endif
 
+/* Master gain, Q8 fixed point: 256 = unity, 0 = mute, 1024 = +12 dB.
+ * Adjustable at runtime via audio_set_master_gain_q8(). */
+#define MASTER_GAIN_Q8_DEFAULT 256u
+
 /* --- Voice pool --- */
 #define MAX_VOICES 8
 
