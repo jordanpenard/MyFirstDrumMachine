@@ -16,4 +16,8 @@ struct audio_buffer_pool *init_audio();
 
 void process_audio(struct audio_buffer_pool *producer_pool);
 
+/* Sequencer timing diagnostics (safe to read from Core 0). */
+uint32_t sequencer_missed_steps(void);
+uint32_t sequencer_max_lateness_us(void);
+
 #endif /* AUDIO_H */

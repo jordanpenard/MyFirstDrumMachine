@@ -16,8 +16,10 @@
 #include "config.h"
 #include "samples.h"
 #include "leds.h"
+#include "sequencer_clock.h"
 
 #include <stdio.h>
+#include <stdatomic.h>
 #include <math.h>
 #include "pico/stdlib.h"
 #include "pico/audio.h"
@@ -45,7 +47,19 @@ typedef struct {
 
 static SampleVoice voices[MAX_VOICES];
 
-absolute_time_t last_step_time = 0;
+/* Deadline-based step scheduler (Core 1 only) plus diagnostic mirrors
+ * that Core 0 may read safely. */
+static sequencer_clock_t seq_clock;
+static _Atomic uint32_t seq_missed_steps;
+static _Atomic uint32_t seq_max_lateness_us;
+
+uint32_t sequencer_missed_steps(void) {
+    return atomic_load_explicit(&seq_missed_steps, memory_order_relaxed);
+}
+
+uint32_t sequencer_max_lateness_us(void) {
+    return atomic_load_explicit(&seq_max_lateness_us, memory_order_relaxed);
+}
 
 static void voice_init(void) {
     for (int i = 0; i < MAX_VOICES; i++) {
@@ -146,8 +160,6 @@ struct audio_buffer_pool *init_audio() {
 }
 
 void process_audio(struct audio_buffer_pool *producer_pool) {
-    uint32_t step_interval_us = (60000000u / bpm) / 2;
-
     audio_buffer_t *buf = take_audio_buffer(producer_pool, false);
     if (!buf) return;
 
@@ -157,20 +169,33 @@ void process_audio(struct audio_buffer_pool *producer_pool) {
     
     give_audio_buffer(producer_pool, buf);
 
-    absolute_time_t now = get_absolute_time();
-    if (sequencer_running &&
-        absolute_time_diff_us(last_step_time, now) >= step_interval_us) {
-        last_step_time = now;
-        active_step = (active_step + 1) % NUM_STEPS;
+    /* Sequencer: deadline-based scheduling (see sequencer_clock.h).
+     * Starting plays step 0 immediately; delayed polls skip stale steps
+     * instead of bursting, and jitter never accumulates into drift. */
+    uint64_t now_us = time_us_64();
+    if (sequencer_running && !seq_clock.running) {
+        sequencer_clock_start(&seq_clock, now_us);
+    } else if (!sequencer_running && seq_clock.running) {
+        sequencer_clock_stop(&seq_clock);
+    }
+
+    uint8_t step;
+    if (sequencer_clock_poll(&seq_clock, now_us, bpm, &step)) {
+        active_step = step;
 
         for (int inst = 0; inst < NUM_INSTRUMENTS; inst++) {
-            if (track_patterns[inst][active_step]) {
+            if (track_patterns[inst][step]) {
                 voice_start((uint8_t)inst);
             }
         }
 
-        led_flash(active_step, 100);
+        led_flash(step, 100);
 
+        atomic_store_explicit(&seq_missed_steps, seq_clock.missed_steps,
+                              memory_order_relaxed);
+        atomic_store_explicit(&seq_max_lateness_us,
+                              seq_clock.max_lateness_us,
+                              memory_order_relaxed);
     }
 
     int8_t trig;

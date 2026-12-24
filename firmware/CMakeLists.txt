@@ -39,6 +39,7 @@ add_executable(drum_machine
     src/shared.c
     src/audio.c
     src/audio.h
+    src/sequencer_clock.h
     src/inputs.c
     src/inputs.h
     src/leds.c
