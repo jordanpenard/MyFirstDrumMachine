@@ -20,4 +20,8 @@ void process_audio(struct audio_buffer_pool *producer_pool);
 uint32_t sequencer_missed_steps(void);
 uint32_t sequencer_max_lateness_us(void);
 
+/* Voice allocation diagnostics (safe to read from Core 0). */
+uint32_t audio_voice_steals(void);
+uint32_t audio_max_simultaneous_voices(void);
+
 #endif /* AUDIO_H */

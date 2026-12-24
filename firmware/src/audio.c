@@ -17,6 +17,7 @@
 #include "samples.h"
 #include "leds.h"
 #include "sequencer_clock.h"
+#include "voice_allocator.h"
 
 #include <stdio.h>
 #include <stdatomic.h>
@@ -36,6 +37,10 @@
 /* ------------------------------------------------------------------ */
 /* Flash-baked PCM Sample Voice & Instrument Definitions              */
 /* ------------------------------------------------------------------ */
+/* Samples of fade-out applied to a stolen voice's tail (~0.7 ms),
+ * enough to avoid a click without audible overlap. */
+#define VOICE_STEAL_FADE_SAMPLES 32u
+
 typedef struct {
     const int16_t *data;
     size_t len;
@@ -43,7 +48,25 @@ typedef struct {
     uint8_t gain;   /* 0..255 */
     uint8_t active;
     uint8_t instrument;
+    /* Fading tail of the previous sound after a steal. */
+    const int16_t *fade_data;
+    size_t fade_len;
+    size_t fade_pos;
+    uint8_t fade_gain;
+    uint8_t fade_remaining;
 } SampleVoice;
+
+static _Atomic uint32_t voice_steal_count;
+static _Atomic uint32_t voice_max_simultaneous;
+
+uint32_t audio_voice_steals(void) {
+    return atomic_load_explicit(&voice_steal_count, memory_order_relaxed);
+}
+
+uint32_t audio_max_simultaneous_voices(void) {
+    return atomic_load_explicit(&voice_max_simultaneous,
+                                memory_order_relaxed);
+}
 
 static SampleVoice voices[MAX_VOICES];
 
@@ -64,6 +87,7 @@ uint32_t sequencer_max_lateness_us(void) {
 static void voice_init(void) {
     for (int i = 0; i < MAX_VOICES; i++) {
         voices[i].active = 0;
+        voices[i].fade_remaining = 0;
         voices[i].pos = 0;
         voices[i].data = NULL;
         voices[i].len = 0;
@@ -75,26 +99,47 @@ static void voice_start(uint8_t instrument) {
     const InstrumentSample *sample = &instrument_collections[active_collection]->instruments[instrument];
     if (!sample->data || sample->len == 0) return;
 
-    /* Find an inactive voice slot */
+    voice_state_t snapshot[MAX_VOICES];
     for (int i = 0; i < MAX_VOICES; i++) {
-        if (!voices[i].active) {
-            voices[i].data = sample->data;
-            voices[i].len = sample->len;
-            voices[i].pos = 0;
-            voices[i].gain = sample->default_gain;
-            voices[i].active = 1;
-            voices[i].instrument = instrument;
-            return;
-        }
+        snapshot[i] = (voice_state_t){
+            .active = voices[i].active != 0,
+            .instrument = voices[i].instrument,
+            .pos = (uint32_t)voices[i].pos,
+            .len = (uint32_t)voices[i].len,
+        };
     }
 
-    /* Voice stealing: if all voices busy, steal slot 0 */
-    voices[0].data = sample->data;
-    voices[0].len = sample->len;
-    voices[0].pos = 0;
-    voices[0].gain = sample->default_gain;
-    voices[0].active = 1;
-    voices[0].instrument = instrument;
+    int index = voice_alloc_choose(snapshot, MAX_VOICES, instrument);
+    if (index < 0) return;
+    SampleVoice *voice = &voices[index];
+
+    if (voice->active) {
+        /* Steal: keep the old tail fading out under the new sound. */
+        voice->fade_data = voice->data;
+        voice->fade_len = voice->len;
+        voice->fade_pos = voice->pos;
+        voice->fade_gain = voice->gain;
+        voice->fade_remaining = VOICE_STEAL_FADE_SAMPLES;
+        atomic_fetch_add_explicit(&voice_steal_count, 1u,
+                                  memory_order_relaxed);
+    }
+
+    voice->data = sample->data;
+    voice->len = sample->len;
+    voice->pos = 0;
+    voice->gain = sample->default_gain;
+    voice->active = 1;
+    voice->instrument = instrument;
+
+    uint32_t active_count = 0;
+    for (int i = 0; i < MAX_VOICES; i++) {
+        if (voices[i].active) active_count++;
+    }
+    if (active_count > atomic_load_explicit(&voice_max_simultaneous,
+                                            memory_order_relaxed)) {
+        atomic_store_explicit(&voice_max_simultaneous, active_count,
+                              memory_order_relaxed);
+    }
 }
 
 static void render_frame(int16_t *buf, uint32_t num_frames) {
@@ -106,6 +151,13 @@ static void render_frame(int16_t *buf, uint32_t num_frames) {
             if (!sv->active) continue;
 
             mix += ((int32_t)sv->data[sv->pos++] * sv->gain) >> 8;
+
+            if (sv->fade_remaining > 0 && sv->fade_pos < sv->fade_len) {
+                int32_t tail =
+                    ((int32_t)sv->fade_data[sv->fade_pos++] * sv->fade_gain) >> 8;
+                mix += (tail * sv->fade_remaining) >> 5; /* /32 ramp */
+                sv->fade_remaining--;
+            }
 
             if (sv->pos >= sv->len) {
                 sv->active = 0;
