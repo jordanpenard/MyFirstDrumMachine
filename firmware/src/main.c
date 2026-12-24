@@ -58,9 +58,11 @@ int main(void) {
         }
 #endif
 
-        /* Update display at ~10 fps */
+        /* Poll display state at ~50 Hz for a responsive playhead;
+         * display_update() itself skips all drawing/I2C when the
+         * visible state has not changed. */
         uint32_t now = to_ms_since_boot(get_absolute_time());
-        if (now - last_display_ms >= 100) {
+        if (now - last_display_ms >= 20) {
             last_display_ms = now;
             display_update(mode, track, active_step, track_pattern_get(track));
         }
