@@ -176,10 +176,17 @@ void led_update(void) {
      * lights, and both return to the base state when the flash expires. */
     uint8_t output = base_mask ^ flash_mask;
 
-    gpio_put_masked(
-        LED_GPIO_MASK,
-        (uint32_t)output << LED_GPIO_BASE
-    );
+    /* Only touch the GPIOs when the output actually changes. */
+    static uint8_t last_output = 0;
+    static bool last_output_valid = false;
+    if (!last_output_valid || output != last_output) {
+        gpio_put_masked(
+            LED_GPIO_MASK,
+            (uint32_t)output << LED_GPIO_BASE
+        );
+        last_output = output;
+        last_output_valid = true;
+    }
 }
 
 uint32_t led_flash_dropped_count(void) {

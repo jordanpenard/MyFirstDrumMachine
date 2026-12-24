@@ -77,6 +77,17 @@
  * Adjustable at runtime via audio_set_master_gain_q8(). */
 #define MASTER_GAIN_Q8_DEFAULT 256u
 
+/* --- Power / CPU --- */
+/* Core 0 main-loop sleep between iterations (us). Button debounce is
+ * 50 ms and LED flash resolution needs ~1 ms, so 500 us is invisible
+ * to the user while letting Core 0 idle in WFI most of the time.
+ * 0 disables (busy poll). */
+#define MAIN_LOOP_SLEEP_US 500u
+/* Core 1 sleep when no audio buffer is free (us). Bounds sequencer
+ * poll jitter to this value while avoiding a busy spin; the buffer
+ * period is 5.8 ms, so 200 us leaves ample render headroom. */
+#define AUDIO_IDLE_SLEEP_US 200u
+
 /* --- Voice pool --- */
 #define MAX_VOICES 8
 

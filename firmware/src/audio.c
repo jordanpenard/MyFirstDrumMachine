@@ -309,6 +309,12 @@ void process_audio(struct audio_buffer_pool *producer_pool) {
     audio_buffer_t *buf = take_audio_buffer(producer_pool, false);
     if (!buf) {
         DIAG_INC(diag_buffer_acquire_misses);
+#if AUDIO_IDLE_SLEEP_US > 0
+        /* All buffers queued for DMA: idle briefly instead of
+         * busy-spinning. Sequencer was already polled above, and
+         * the next poll is at most AUDIO_IDLE_SLEEP_US late. */
+        sleep_us(AUDIO_IDLE_SLEEP_US);
+#endif
         return;
     }
 

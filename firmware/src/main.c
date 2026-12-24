@@ -66,6 +66,13 @@ int main(void) {
             last_display_ms = now;
             display_update(mode, track, active_step, track_pattern_get(track));
         }
+
+#if MAIN_LOOP_SLEEP_US > 0
+        /* Idle until the next poll; inputs/LEDs need ~1 ms resolution
+         * at most, so this is invisible but saves substantial power
+         * versus busy-polling. */
+        sleep_us(MAIN_LOOP_SLEEP_US);
+#endif
     }
 
     return 0;
