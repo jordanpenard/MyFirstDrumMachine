@@ -48,14 +48,21 @@ def download_collections(wav_dir, allow_missing=False):
             dest = col_dir / filename
             if not dest.exists():
                 print(f"Downloading Mode {col['mode']} - {inst['name']} from {inst['url']}...")
+                # Download to a temporary file and rename atomically
+                # on success, so a failed/interrupted download never
+                # leaves a partial file that later builds mistake for
+                # a complete sample.
+                tmp_dest = dest.with_suffix(".wav.part")
                 try:
                     req = urllib.request.Request(
                         inst["url"],
                         headers={"User-Agent": "PicoDrumMachine-Builder"}
                     )
-                    with urllib.request.urlopen(req) as resp, open(dest, "wb") as f:
+                    with urllib.request.urlopen(req) as resp, open(tmp_dest, "wb") as f:
                         f.write(resp.read())
+                    tmp_dest.replace(dest)
                 except Exception as e:
+                    tmp_dest.unlink(missing_ok=True)
                     msg = f"failed to download {inst['name']} from {inst['url']}: {e}"
                     if not allow_missing:
                         raise SystemExit(f"error: {msg}")
@@ -96,6 +103,11 @@ def process_wav(wav_path):
             "(only mono or stereo; refusing to guess a downmix)")
     if framerate <= 0:
         raise ValueError(f"{wav_path}: invalid sample rate {framerate}")
+    expected_bytes = nframes * nchannels * sampwidth
+    if len(raw) < expected_bytes:
+        raise ValueError(
+            f"{wav_path}: truncated WAV, header claims {nframes} frames "
+            f"({expected_bytes} bytes) but only {len(raw)} bytes present")
 
     all_samples = []
     if sampwidth == 2:
