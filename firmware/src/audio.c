@@ -222,13 +222,16 @@ struct audio_buffer_pool *init_audio() {
     };
 
     struct audio_buffer_pool *producer_pool = audio_new_producer_pool(
-        &producer_format, 3, FRAMES_PER_BUFFER);
+        &producer_format, AUDIO_BUFFER_COUNT, FRAMES_PER_BUFFER);
+    if (!producer_pool) {
+        panic("PicoAudio: Unable to create producer pool.\n");
+    }
 
     struct audio_i2s_config config = {
         .data_pin = I2S_DIN_PIN,
         .clock_pin_base = I2S_BCLK_PIN,
-        .dma_channel = 0,
-        .pio_sm = 0,
+        .dma_channel = I2S_DMA_CHANNEL,
+        .pio_sm = I2S_PIO_SM,
     };
 
     const struct audio_format *output_format = audio_i2s_setup(&audio_format, &config);
@@ -247,36 +250,15 @@ struct audio_buffer_pool *init_audio() {
     return producer_pool;
 }
 
-void process_audio(struct audio_buffer_pool *producer_pool) {
-    audio_buffer_t *buf = take_audio_buffer(producer_pool, false);
-    if (!buf) {
-        DIAG_INC(diag_buffer_acquire_misses);
-        return;
-    }
-
-    int16_t *samples = (int16_t *)buf->buffer->bytes;
-#if AUDIO_DIAGNOSTICS_ENABLED
-    uint64_t render_start_us = time_us_64();
-#endif
-    uint32_t peak = render_frame(samples, FRAMES_PER_BUFFER,
-                                 audio_get_master_gain_q8());
-#if AUDIO_DIAGNOSTICS_ENABLED
-    uint32_t render_us = (uint32_t)(time_us_64() - render_start_us);
-    DIAG_INC(diag_buffers_rendered);
-    DIAG_MAX(diag_max_render_us, render_us);
-    atomic_fetch_add_explicit(&diag_total_render_us, render_us,
-                              memory_order_relaxed);
-    DIAG_MAX(diag_peak_mix_abs, peak);
-#else
-    (void)peak;
-#endif
-    buf->sample_count = FRAMES_PER_BUFFER;
-    
-    give_audio_buffer(producer_pool, buf);
-
-    /* Sequencer: deadline-based scheduling (see sequencer_clock.h).
-     * Starting plays step 0 immediately; delayed polls skip stale steps
-     * instead of bursting, and jitter never accumulates into drift. */
+/*
+ * Poll sequencer and note triggers. Runs before buffer handling so
+ * steps/triggers are serviced on time even when every audio buffer
+ * is queued for DMA, and voices started here are included in the
+ * buffer rendered immediately afterwards. Voice positions only
+ * advance during rendering, so triggering while buffers are queued
+ * never loses the start of a sample.
+ */
+static void poll_sequencer_and_triggers(void) {
     uint64_t now_us = time_us_64();
     if (sequencer_running && !seq_clock.running) {
         sequencer_clock_start(&seq_clock, now_us);
@@ -309,6 +291,52 @@ void process_audio(struct audio_buffer_pool *producer_pool) {
             voice_start((uint8_t)trig);
         }
     }
+}
+
+/*
+ * Buffer lifecycle (pico-extras pico_audio_i2s): take a free buffer
+ * from the producer pool (non-blocking; NULL means all buffers are
+ * queued for DMA, which is normal back-pressure), render into it,
+ * set sample_count, and give it back, which queues it for the PIO/DMA
+ * I2S output. Ownership passes to the DMA side on give; the buffer
+ * returns to the free list when playback of it completes. We never
+ * touch a buffer after giving it, and never block waiting for one,
+ * so the sequencer poll above always runs.
+ */
+void process_audio(struct audio_buffer_pool *producer_pool) {
+    poll_sequencer_and_triggers();
+
+    audio_buffer_t *buf = take_audio_buffer(producer_pool, false);
+    if (!buf) {
+        DIAG_INC(diag_buffer_acquire_misses);
+        return;
+    }
+
+    /* Defensive: never write past the buffer the pool gave us. */
+    uint32_t frames = FRAMES_PER_BUFFER;
+    if (frames > buf->max_sample_count) {
+        frames = buf->max_sample_count;
+    }
+
+    int16_t *samples = (int16_t *)buf->buffer->bytes;
+#if AUDIO_DIAGNOSTICS_ENABLED
+    uint64_t render_start_us = time_us_64();
+#endif
+    uint32_t peak = render_frame(samples, frames,
+                                 audio_get_master_gain_q8());
+#if AUDIO_DIAGNOSTICS_ENABLED
+    uint32_t render_us = (uint32_t)(time_us_64() - render_start_us);
+    DIAG_INC(diag_buffers_rendered);
+    DIAG_MAX(diag_max_render_us, render_us);
+    atomic_fetch_add_explicit(&diag_total_render_us, render_us,
+                              memory_order_relaxed);
+    DIAG_MAX(diag_peak_mix_abs, peak);
+#else
+    (void)peak;
+#endif
+    buf->sample_count = frames;
+
+    give_audio_buffer(producer_pool, buf);
 }
 
 #ifdef AUDIO_ON_CORE1

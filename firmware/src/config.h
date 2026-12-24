@@ -35,6 +35,15 @@
 /* --- Audio constants --- */
 #define SAMPLE_RATE 44100
 #define FRAMES_PER_BUFFER 256
+/* I2S buffer pool: 3 buffers x 256 frames @ 44.1 kHz.
+ * Buffer period 5.8 ms; total queued audio up to ~17 ms.
+ * Core 1 is dedicated to audio and renders in far less than one
+ * period, so 3 buffers give comfortable underrun headroom without
+ * adding trigger latency. Fewer would risk DMA starvation on any
+ * hiccup; more would delay button/sequencer response. */
+#define AUDIO_BUFFER_COUNT 3
+#define I2S_DMA_CHANNEL 0
+#define I2S_PIO_SM 0
 
 /* --- Timing --- */
 #define BPM_DEFAULT 120
