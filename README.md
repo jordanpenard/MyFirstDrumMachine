@@ -73,16 +73,19 @@ This README is the project spec. As features are added, this document should be 
 
 ## Software Concept
 
-The firmware runs a single main loop with a state machine switching between modes. Timing-critical audio and step sequencing run on a hardware timer / interrupt so the UI never stutters.
+The firmware runs a dual-core design: Core 0 handles buttons, LEDs and the display; Core 1 runs the audio engine and step sequencer against absolute deadlines, so the UI never stutters. Cross-core state uses C11 atomics and lock-free SPSC queues (see `docs/ARCHITECTURE_REVIEW.md`).
 
 ### Core Loop
 
+Core 0 loop:
 1. Read all 9 buttons (debounced).
-2. Update display(s) and LEDs based on current mode.
-3. If in sequencer mode, advance the step pointer at the current BPM and trigger instrument voices.
-4. Mix active voices and output to the speaker.
+2. Update display and LEDs based on current mode (display redraws only when visible state changes).
 
-By default everything runs on a single core (core 0), but you can set the define `AUDIO_ON_CORE1` to run the audio processing on core 1.
+Core 1 loop:
+3. If in sequencer mode, trigger steps at the current BPM (deadline-based, no drift).
+4. Mix active voices (up to 8, with voice stealing) and output via I2S DMA.
+
+Audio runs on Core 1 (`AUDIO_ON_CORE1` is defined in the build).
 
 ### Mode 1 — Instrument Play Mode (MVP)
 
@@ -96,11 +99,11 @@ By default everything runs on a single core (core 0), but you can set the define
 
 "The drum machine mode."
 
-- Select an instrument (track) using a rotary encoder.
+- Select an instrument (track) with a short press of the menu button.
 - The 8 buttons toggle steps on/off for that instrument (lit = active, dark = inactive).
 - The sequencer loops the 8 steps at a **fixed BPM** (e.g., 120 BPM), playing active steps.
 - A playhead LED/display indicator shows which step is currently playing.
-- Press encoder push to enter menu / validate changes (exit to instrument mode, or go to settings menu once BPM adjustment exists).
+- Long-press the menu button to return to instrument play mode. LEDs show the selected track's pattern, with the playhead flashing each step.
 
 
 ---
@@ -133,9 +136,9 @@ Each button toggles its step for the currently selected instrument. A lit LED ab
 | Instrument mode | Short press | Change instrument set |
 | Instrument mode | Long press | Go to Sequencer mode |
 | Sequencer mode | Short press | Change instrument track |
-| Sequencer mode | Long press | Go to Settings menu |
-| Settings menu | Short press | Change setting item |
-| Settings menu | Long press | Go to Instrument mode |
+| Sequencer mode | Long press | Go to Instrument mode |
+
+There is no settings menu yet; BPM is fixed (adjustable BPM and volume are planned, Phase 2).
 
 The 8 beat buttons are the interface for each mode.
 
@@ -177,15 +180,15 @@ Step:       ↓     ↑       ↓     ↑       ↓     ↑       ↓     ↑
 ## Roadmap
 
 **Phase 1 — MVP (this spec)**
-- [ ] Hardware prototype: Pico 2 + 9 buttons + 1 SPI display + speaker.
-- [ ] Mode 1: Instrument play mode (press beat button → sound).
-- [ ] Mode 2: 8-step sequencer, fixed BPM, per-instrument step toggles, LED/display playhead and active beats.
-- [ ] Debounce, menu long press changes modes, menu short press changes instrument in sequencer mode, no settings yet.
+- [x] Hardware prototype: Pico 2 + 9 buttons + 1 I2C SSD1306 display + speaker/MAX98357A.
+- [x] Mode 1: Instrument play mode (press beat button → sound).
+- [x] Mode 2: 8-step sequencer, fixed BPM, per-instrument step toggles, LED/display playhead and active beats.
+- [x] Debounce, menu long press changes modes, menu short press changes instrument in sequencer mode, no settings yet.
 
 **Phase 2 — Add settings menu**
 - [ ] Settings menu.
 - [ ] Adjustable BPM.
-- [ ] Change sounds library (TR-909, TR-505, CR-78, ...).
+- [x] Change sounds library (two collections: LM-2/TR-505 and CR-78/MRK-2; short press in play mode cycles).
 - [ ] Volume/gain adjustment.
 
 **Phase 3 — Expansion**
@@ -204,7 +207,7 @@ The firmware is fully implemented in C/C++ using the Raspberry Pi Pico SDK, runn
 ## Getting Started
 
 1. **Set up Pico SDK** for the Raspberry Pi Pico 2.
-2. **Write the software first** — implement Mode 1 (instrument play) and Mode 2 (8-step sequencer) in C, testing on the Pico over USB power. No hardware controls are needed yet; you can simulate buttons/encoders in code.
+2. **Write the software first** — implement Mode 1 (instrument play) and Mode 2 (8-step sequencer) in C, testing on the Pico over USB power.
 3. **Prototype the hardware** on a breadboard once the software logic is stable (9 buttons, I2C display, speaker).
 4. **Design and 3D print the enclosure** to hold the Pico, internal rechargeable battery, controls, and display(s).
 5. **Update this README** as decisions are made (pinout, display model, audio circuit, battery type/size).
@@ -236,7 +239,7 @@ We provide a convenient top-level **Makefile** to automate checking prerequisite
    ```bash
    make build
    ```
-   *(This checks dependencies, clones/initializes the Pico SDK and pico-extras if missing, downloads the TR-909 WAV samples, and compiles the project).*
+   *(This checks dependencies, clones/initializes the pinned Pico SDK and pico-extras if missing, downloads the WAV samples — resampled to 44.1 kHz at build time — and compiles the project. Missing samples fail the build; see `ALLOW_MISSING_SAMPLES` in `firmware/CMakeLists.txt`. Note `make clean` deletes the downloaded `firmware/wavs` folder.)*
 
 2. **Flash to Pico 2 automatically**:
    ```bash

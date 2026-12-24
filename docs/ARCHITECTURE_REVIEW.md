@@ -1,4 +1,4 @@
-# Architectural Review — after Tasks 1–11
+# Architectural Review — after Tasks 1–12 and review fixes 1–7
 
 Status: proposal only. No refactor is implemented here; each step below
 is intended as its own small, reviewable, hardware-testable change.
@@ -30,30 +30,24 @@ state ownership in the `.c` files.
 | LED state/GPIO | Core 0 | Core 0 | flash requests via per-core SPSC queues |
 | Pattern masks | Core 0 | Core 1 + 0 | `_Atomic uint8_t` per instrument |
 | Note triggers | Core 0 | Core 1 | atomic SPSC queue, drop-and-count |
-| `active_step` | Core 1 | Core 0 | `volatile uint8_t` |
-| `bpm` | Core 0 (future UI) | Core 1 + 0 | `volatile uint16_t` |
-| `active_collection` | Core 0 | Core 1 + 0 | `volatile uint8_t` |
-| `sequencer_running` | Core 0 | Core 1 | `volatile bool` |
+| `active_step` | Core 1 | Core 0 | `_Atomic uint8_t` accessor |
+| `bpm` | Core 0 (future UI) | Core 1 + 0 | `_Atomic uint16_t` accessor |
+| `active_collection` | Core 0 | Core 1 + 0 | `_Atomic uint8_t` accessor |
+| `sequencer_running` | Core 0 | Core 1 | `_Atomic bool` accessor |
 | Master gain | Core 0 | Core 1 | `_Atomic uint32_t` |
 | Diagnostics counters | Core 1 | Core 0 | `_Atomic uint32_t` mirrors |
 
-The four `volatile` globals are the remaining inconsistency. They are
-single-byte/word values with one writer each, so they work in
-practice on Cortex-M33, but `volatile` gives no atomicity or ordering
-guarantees in C11. Making them `_Atomic` with relaxed ordering (like
-the pattern masks) is a mechanical, low-risk change.
+All cross-core state is now `_Atomic` with relaxed ordering and
+explicit accessors (review fix 1); no `volatile` shared state
+remains.
 
 ## Issues worth fixing (small, in order)
 
-1. **LED base mask desync (behaviour bug).** `cycle_track()` and mode
-   switching call `led_set_base_mask(0)`, so in sequencer mode the
-   LEDs do not show the selected track's pattern until steps are
-   toggled. Fix: on entering sequencer mode / changing track, set the
-   base mask from `track_pattern_get(selected_track)`; on entering
-   play mode, clear it. Files: `inputs.c` only.
-2. **Atomics for the remaining shared globals** (above). Files:
-   `shared.h/c`, call sites in `inputs.c`, `audio.c`, `display.c`,
-   `main.c`. Mechanical; do it before BPM becomes user-adjustable.
+1. ~~**LED base mask desync**~~ — fixed (review fix 2):
+   `sync_led_base_mask()` runs at init, track change, mode change
+   and pattern edit.
+2. ~~**Atomics for the remaining shared globals**~~ — done
+   (review fix 1).
 3. **Display input consistency.** `display_update()` takes
    mode/track/step/pattern as parameters but reads `bpm` and
    `active_collection` as globals. Pass a small `display_state_t`
@@ -96,12 +90,13 @@ the pattern masks) is a mechanical, low-risk change.
 
 ## Proposed sequence
 
-1. LED base-mask fix (bug, `inputs.c`).
-2. Shared globals to `_Atomic` (mechanical).
-3. `display_state_t` snapshot (small interface cleanup).
-4. Settings mode UI for BPM + master volume (uses existing APIs).
-5. Persistent settings module.
-6. Multiple patterns, then extract `sequencer.c` if it grows.
+1. ~~LED base-mask fix~~ — done.
+2. ~~Shared globals to `_Atomic`~~ — done.
+3. Hardware validation of the current branch.
+4. `display_state_t` snapshot (small interface cleanup).
+5. Settings mode UI for BPM + master volume (uses existing APIs).
+6. Persistent settings module.
+7. Multiple patterns, then extract `sequencer.c` if it grows.
 
 Explicitly not proposed: a graphics framework, an RTOS, dynamic
 allocation, or splitting modules that are not yet causing pain.

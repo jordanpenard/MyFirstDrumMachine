@@ -3,7 +3,7 @@
  *
  * Runs on Core 1 of the RP2350. Owns:
  *   - pico_audio_i2s output (DMA-driven I2S to external DAC)
- *   - Polyphonic flash-baked PCM sample voice pool (8 instruments, 16 voices)
+ *   - Polyphonic flash-baked PCM sample voice pool (8 instruments, MAX_VOICES voices, 8 by default in config.h)
  *   - Sample-accurate mixing into 16-bit stereo PCM (mono output for MAX98357A)
  *   - Sequencer step clock at fixed BPM
  *
