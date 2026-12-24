@@ -60,12 +60,15 @@ flash:
 debug:
 	@if ! which tio > /dev/null; then \
 		echo "tio not found. Installing..."; \
-		sudo apt update && sudo apt install tio
+		sudo apt update && sudo apt install tio; \
+	fi
 	@sudo tio /dev/ttyACM0
 
 clean:
 	@echo "Cleaning build artifacts..."
 	@rm -rf $(BUILD_DIR)
+	@# firmware/wavs holds downloaded samples only; do not put
+	@# irreplaceable local samples there, clean deletes the folder.
 	@rm -rf firmware/wavs
 	@rm -f firmware/src/samples.h # legacy location, now generated in build/
 	@echo "Clean complete."
