@@ -27,7 +27,7 @@ int main(void) {
     display_init();
 
     /* Initialise playback state (Core 0 owns sequencer_running, defaults to false in play mode) */
-    sequencer_running = false;
+    sequencer_running_set(false);
 
     #ifdef AUDIO_ON_CORE1
         /* --- Launch Core 1 audio daemon --- */
@@ -64,7 +64,7 @@ int main(void) {
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_display_ms >= 20) {
             last_display_ms = now;
-            display_update(mode, track, active_step, track_pattern_get(track));
+            display_update(mode, track, active_step_get(), track_pattern_get(track));
         }
 
 #if MAIN_LOOP_SLEEP_US > 0

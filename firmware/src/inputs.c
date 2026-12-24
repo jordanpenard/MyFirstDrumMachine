@@ -46,7 +46,7 @@ static void cycle_track(int8_t delta) {
 }
 
 static void cycle_instrument_set(int8_t delta) {
-    active_collection = (active_collection + delta + NUM_COLLECTIONS) % NUM_COLLECTIONS;
+    active_collection_set((uint8_t)((active_collection_get() + delta + NUM_COLLECTIONS) % NUM_COLLECTIONS));
 }
 
 static void toggle_step(uint8_t step_index) {
@@ -130,7 +130,7 @@ uint8_t inputs_update(void) {
     /* --- Mode switching: menu button long press toggles modes --- */
     if (menu_long) {
         current_mode = (current_mode == MODE_PLAY) ? MODE_SEQUENCE : MODE_PLAY;
-        sequencer_running = (current_mode == MODE_SEQUENCE);
+        sequencer_running_set(current_mode == MODE_SEQUENCE);
         led_set_base_mask(0);
     }
 

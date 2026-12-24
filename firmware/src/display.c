@@ -92,13 +92,13 @@ static void draw_sequence_screen(uint8_t track, uint8_t step,
     ssd1306_clear(&disp);
 
     char header_buf[32];
-    snprintf(header_buf, sizeof(header_buf), "BPM:%d", bpm);
+    snprintf(header_buf, sizeof(header_buf), "BPM:%d", bpm_get());
     ssd1306_draw_string(&disp, 2, 2, 1, header_buf);
 
     ssd1306_draw_line(&disp, 0, 12, 64, 12);
 
-    const char *inst_name = instrument_collections[active_collection]->instruments[track % NUM_INSTRUMENTS].name;
-    const uint8_t *inst_icon = instrument_collections[active_collection]->instruments[track % NUM_INSTRUMENTS].icon;
+    const char *inst_name = instrument_collections[active_collection_get()]->instruments[track % NUM_INSTRUMENTS].name;
+    const uint8_t *inst_icon = instrument_collections[active_collection_get()]->instruments[track % NUM_INSTRUMENTS].icon;
 
     ssd1306_draw_string(&disp, 2, 18, 1, inst_name);
     ssd1306_bmp_show_image_with_offset(&disp, inst_icon, 512, 64, 0);
@@ -110,7 +110,7 @@ static void draw_play_screen(void) {
     ssd1306_clear(&disp);
 
     for (int i = 0; i < NUM_INSTRUMENTS; i++) {
-        const uint8_t *inst_icon = instrument_collections[active_collection]->instruments[i].icon_small;
+        const uint8_t *inst_icon = instrument_collections[active_collection_get()]->instruments[i].icon_small;
         int x = (i % 4) * 32;
         int y = (i / 4) * 32;
         ssd1306_bmp_show_image_with_offset(&disp, inst_icon, 128, x, y);
@@ -123,8 +123,8 @@ static void draw_play_screen(void) {
 
 void display_update(uint8_t mode, uint8_t track, uint8_t step,
                     uint8_t pattern) {
-    uint8_t collection = active_collection;
-    uint16_t current_bpm = bpm;
+    uint8_t collection = active_collection_get();
+    uint16_t current_bpm = bpm_get();
 
     bool full_redraw = !last_rendered.valid ||
                        mode != last_rendered.mode ||

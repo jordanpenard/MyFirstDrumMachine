@@ -125,7 +125,7 @@ static void voice_init(void) {
 
 static void voice_start(uint8_t instrument) {
     if (instrument >= NUM_INSTRUMENTS) return;
-    const InstrumentSample *sample = &instrument_collections[active_collection]->instruments[instrument];
+    const InstrumentSample *sample = &instrument_collections[active_collection_get()]->instruments[instrument];
     if (!sample->data || sample->len == 0) return;
 
     voice_state_t snapshot[MAX_VOICES];
@@ -208,7 +208,7 @@ static uint32_t render_frame(int16_t *buf, uint32_t num_frames,
 }
 
 struct audio_buffer_pool *init_audio() {
-    active_step = 0;
+    active_step_set(0);
 
     static audio_format_t audio_format = {
         .sample_freq = SAMPLE_RATE,
@@ -260,15 +260,15 @@ struct audio_buffer_pool *init_audio() {
  */
 static void poll_sequencer_and_triggers(void) {
     uint64_t now_us = time_us_64();
-    if (sequencer_running && !seq_clock.running) {
+    if (sequencer_running_get() && !seq_clock.running) {
         sequencer_clock_start(&seq_clock, now_us);
-    } else if (!sequencer_running && seq_clock.running) {
+    } else if (!sequencer_running_get() && seq_clock.running) {
         sequencer_clock_stop(&seq_clock);
     }
 
     uint8_t step;
-    if (sequencer_clock_poll(&seq_clock, now_us, bpm, &step)) {
-        active_step = step;
+    if (sequencer_clock_poll(&seq_clock, now_us, bpm_get(), &step)) {
+        active_step_set(step);
 
         for (int inst = 0; inst < NUM_INSTRUMENTS; inst++) {
             if (pattern_step_is_set(track_pattern_get((uint8_t)inst), step)) {

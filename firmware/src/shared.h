@@ -72,17 +72,31 @@ static inline void track_pattern_toggle(uint8_t instrument, uint8_t step) {
 /* Note trigger queue state is private to shared.c; use the
  * audio_trigger_voice()/audio_pop_trigger() API below. */
 
-/* BPM (Core 0 writes; Core 1 reads for step timing) */
-extern volatile uint16_t bpm;
+/*
+ * Cross-core scalar state. Each variable has a single writer core
+ * (noted below); the other core reads. They are _Atomic — volatile
+ * alone provides no synchronisation under the C memory model — with
+ * relaxed ordering, which is sufficient because each value is
+ * independent and carries no other data with it. Always use the
+ * accessors, never the variables directly.
+ */
+extern _Atomic uint16_t bpm;              /* writer: Core 0 */
+extern _Atomic uint8_t active_step;       /* writer: Core 1 */
+extern _Atomic uint8_t active_collection; /* writer: Core 0 */
+extern _Atomic bool sequencer_running;    /* writer: Core 0 */
 
-/* Active step position (Core 1 writes; Core 0 reads for LED playhead) */
-extern volatile uint8_t active_step;
-
-/* Active instrument collection / kit (Core 0 writes; Core 0 & 1 read) */
-extern volatile uint8_t active_collection;
-
-/* Whether the sequencer is currently running (controlled by sequencer state machine) */
-extern volatile bool sequencer_running;
+#define SHARED_ACCESSOR(name, type)                                     \
+    static inline type name##_get(void) {                               \
+        return atomic_load_explicit(&name, memory_order_relaxed);       \
+    }                                                                   \
+    static inline void name##_set(type value) {                         \
+        atomic_store_explicit(&name, value, memory_order_relaxed);      \
+    }
+SHARED_ACCESSOR(bpm, uint16_t)
+SHARED_ACCESSOR(active_step, uint8_t)
+SHARED_ACCESSOR(active_collection, uint8_t)
+SHARED_ACCESSOR(sequencer_running, bool)
+#undef SHARED_ACCESSOR
 
 /*
  * Note trigger queue: genuinely single-producer/single-consumer.

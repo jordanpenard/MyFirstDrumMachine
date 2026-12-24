@@ -42,16 +42,16 @@ static _Atomic uint32_t note_event_dropped;
 static _Atomic uint32_t note_event_high_water;
 
 /* BPM */
-volatile uint16_t bpm = BPM_DEFAULT;
+_Atomic uint16_t bpm = BPM_DEFAULT;
 
 /* Active step position */
-volatile uint8_t active_step = 0;
+_Atomic uint8_t active_step = 0;
 
 /* Active instrument collection */
-volatile uint8_t active_collection = 0;
+_Atomic uint8_t active_collection = 0;
 
 /* Whether the sequencer is running */
-volatile bool sequencer_running = false;
+_Atomic bool sequencer_running = false;
 
 void audio_trigger_voice(uint8_t instrument) {
     uint32_t head = atomic_load_explicit(&note_event_head,
