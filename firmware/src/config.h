@@ -52,6 +52,18 @@
 #define NUM_INSTRUMENTS  8
 #define NUM_STEPS        8
 
+/* --- Diagnostics --- */
+/* Collect audio engine statistics (counters only, no output from the
+ * audio path). Set to 0 to compile instrumentation out entirely. */
+#ifndef AUDIO_DIAGNOSTICS_ENABLED
+#define AUDIO_DIAGNOSTICS_ENABLED 1
+#endif
+/* Periodic diagnostic report interval in ms from Core 0; 0 = off.
+ * Off by default so USB serial output can never stall the UI loop. */
+#ifndef AUDIO_DIAGNOSTICS_REPORT_MS
+#define AUDIO_DIAGNOSTICS_REPORT_MS 0
+#endif
+
 /* --- Voice pool --- */
 #define MAX_VOICES 8
 

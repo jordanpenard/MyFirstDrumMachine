@@ -56,6 +56,23 @@ typedef struct {
     uint8_t fade_remaining;
 } SampleVoice;
 
+#if AUDIO_DIAGNOSTICS_ENABLED
+static _Atomic uint32_t diag_buffers_rendered;
+static _Atomic uint32_t diag_buffer_acquire_misses;
+static _Atomic uint32_t diag_max_render_us;
+static _Atomic uint32_t diag_total_render_us; /* wraps; avg is approximate */
+static _Atomic uint32_t diag_peak_mix_abs;
+#define DIAG_INC(counter) \
+    atomic_fetch_add_explicit(&(counter), 1u, memory_order_relaxed)
+#define DIAG_MAX(counter, value) do { \
+    if ((value) > atomic_load_explicit(&(counter), memory_order_relaxed)) \
+        atomic_store_explicit(&(counter), (value), memory_order_relaxed); \
+} while (0)
+#else
+#define DIAG_INC(counter) ((void)0)
+#define DIAG_MAX(counter, value) ((void)0)
+#endif
+
 static _Atomic uint32_t voice_steal_count;
 static _Atomic uint32_t voice_max_simultaneous;
 
@@ -142,7 +159,8 @@ static void voice_start(uint8_t instrument) {
     }
 }
 
-static void render_frame(int16_t *buf, uint32_t num_frames) {
+static uint32_t render_frame(int16_t *buf, uint32_t num_frames) {
+    uint32_t peak = 0;
     for (uint32_t i = 0; i < num_frames; i++) {
         int32_t mix = 0;
 
@@ -164,11 +182,15 @@ static void render_frame(int16_t *buf, uint32_t num_frames) {
             }
         }
 
+        uint32_t abs_mix = mix < 0 ? (uint32_t)-mix : (uint32_t)mix;
+        if (abs_mix > peak) peak = abs_mix;
+
         if (mix > 32767) mix = 32767;
         else if (mix < -32768) mix = -32768;
 
         buf[i] = (int16_t)mix;
     }
+    return peak;
 }
 
 struct audio_buffer_pool *init_audio() {
@@ -213,10 +235,26 @@ struct audio_buffer_pool *init_audio() {
 
 void process_audio(struct audio_buffer_pool *producer_pool) {
     audio_buffer_t *buf = take_audio_buffer(producer_pool, false);
-    if (!buf) return;
+    if (!buf) {
+        DIAG_INC(diag_buffer_acquire_misses);
+        return;
+    }
 
     int16_t *samples = (int16_t *)buf->buffer->bytes;
-    render_frame(samples, FRAMES_PER_BUFFER);
+#if AUDIO_DIAGNOSTICS_ENABLED
+    uint64_t render_start_us = time_us_64();
+#endif
+    uint32_t peak = render_frame(samples, FRAMES_PER_BUFFER);
+#if AUDIO_DIAGNOSTICS_ENABLED
+    uint32_t render_us = (uint32_t)(time_us_64() - render_start_us);
+    DIAG_INC(diag_buffers_rendered);
+    DIAG_MAX(diag_max_render_us, render_us);
+    atomic_fetch_add_explicit(&diag_total_render_us, render_us,
+                              memory_order_relaxed);
+    DIAG_MAX(diag_peak_mix_abs, peak);
+#else
+    (void)peak;
+#endif
     buf->sample_count = FRAMES_PER_BUFFER;
     
     give_audio_buffer(producer_pool, buf);
@@ -268,3 +306,57 @@ void audio_core1_entry(void) {
     }
 }
 #endif
+
+void audio_diagnostics_snapshot(audio_diagnostics_t *out) {
+#if AUDIO_DIAGNOSTICS_ENABLED
+    out->buffers_rendered =
+        atomic_load_explicit(&diag_buffers_rendered, memory_order_relaxed);
+    out->buffer_acquire_misses = atomic_load_explicit(
+        &diag_buffer_acquire_misses, memory_order_relaxed);
+    out->max_render_us =
+        atomic_load_explicit(&diag_max_render_us, memory_order_relaxed);
+    uint32_t total_render_us =
+        atomic_load_explicit(&diag_total_render_us, memory_order_relaxed);
+    out->avg_render_us = out->buffers_rendered
+        ? total_render_us / out->buffers_rendered : 0;
+    out->peak_mix_abs =
+        atomic_load_explicit(&diag_peak_mix_abs, memory_order_relaxed);
+#else
+    out->buffers_rendered = 0;
+    out->buffer_acquire_misses = 0;
+    out->max_render_us = 0;
+    out->avg_render_us = 0;
+    out->peak_mix_abs = 0;
+#endif
+    out->max_simultaneous_voices = audio_max_simultaneous_voices();
+    out->voice_steals = audio_voice_steals();
+    out->trigger_queue_dropped = audio_trigger_dropped_count();
+    out->trigger_queue_high_water = audio_trigger_queue_high_water();
+    out->sequencer_missed_steps = sequencer_missed_steps();
+    out->sequencer_max_lateness_us = sequencer_max_lateness_us();
+    out->led_flash_dropped = led_flash_dropped_count();
+}
+
+int audio_diagnostics_report(char *buf, size_t buf_size) {
+    audio_diagnostics_t d;
+    audio_diagnostics_snapshot(&d);
+    uint32_t buffer_period_us =
+        (uint32_t)((uint64_t)FRAMES_PER_BUFFER * 1000000u / SAMPLE_RATE);
+    return snprintf(buf, buf_size,
+        "audio: buffers=%lu acquire_miss=%lu render avg=%luus max=%luus "
+        "(period %luus) peak=%lu voices max=%lu steals=%lu "
+        "trig dropped=%lu hw=%lu seq missed=%lu late_max=%luus led_dropped=%lu",
+        (unsigned long)d.buffers_rendered,
+        (unsigned long)d.buffer_acquire_misses,
+        (unsigned long)d.avg_render_us,
+        (unsigned long)d.max_render_us,
+        (unsigned long)buffer_period_us,
+        (unsigned long)d.peak_mix_abs,
+        (unsigned long)d.max_simultaneous_voices,
+        (unsigned long)d.voice_steals,
+        (unsigned long)d.trigger_queue_dropped,
+        (unsigned long)d.trigger_queue_high_water,
+        (unsigned long)d.sequencer_missed_steps,
+        (unsigned long)d.sequencer_max_lateness_us,
+        (unsigned long)d.led_flash_dropped);
+}

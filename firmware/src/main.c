@@ -47,6 +47,17 @@ int main(void) {
             process_audio(producer_pool);
         #endif
 
+#if AUDIO_DIAGNOSTICS_REPORT_MS > 0
+        static uint32_t last_diag_ms = 0;
+        uint32_t diag_now = to_ms_since_boot(get_absolute_time());
+        if (diag_now - last_diag_ms >= AUDIO_DIAGNOSTICS_REPORT_MS) {
+            last_diag_ms = diag_now;
+            char diag_buf[256];
+            audio_diagnostics_report(diag_buf, sizeof(diag_buf));
+            printf("%s\n", diag_buf);
+        }
+#endif
+
         /* Update display at ~10 fps */
         uint32_t now = to_ms_since_boot(get_absolute_time());
         if (now - last_display_ms >= 100) {
